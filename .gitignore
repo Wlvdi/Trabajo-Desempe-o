@@ -12,3 +12,6 @@ venv/
 .DS_Store
 .vscode/
 .idea/
+
+# Archivos temporales del editor Kate
+*.kate-swp
