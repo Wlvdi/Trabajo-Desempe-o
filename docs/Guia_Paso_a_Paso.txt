@@ -1,0 +1,264 @@
+=====================================================================
+ TRABAJO 2 - DESEMPEÑO DE SISTEMAS (INFB8091)
+ GUIA PASO A PASO CON PROMPTS DEFINIDOS
+=====================================================================
+
+COMO USAR ESTA GUIA
+- Sigue las etapas en orden. Cada paso trae un PROMPT listo para copiar
+  y pegar en el agente (Claude Code u otro).
+- Lo que esta entre {llaves} lo reemplazas tu con tus datos.
+- Al terminar cada paso que quieras registrar, escribe:
+      "guarda este prompt"
+  (el agente solo guarda cuando se lo pides explicitamente).
+- Al cierre de cada etapa haz commit y push (Paso 0.2).
+
+Requisitos que DEBEN cumplirse (checklist final en Etapa 7):
+  [ ] Proceso real modelado con colas y estaciones de trabajo
+  [ ] Al menos 2 colas en serie
+  [ ] Al menos una cola con 3 o mas servidores (s >= 3)
+  [ ] Modelo NO resoluble facilmente con las formulas del ramo
+  [ ] Parametros de entrada justificados (incluida la parte economica)
+  [ ] Simulacion con CIW e indicadores: W, Wq, L, Lq, rho
+  [ ] Pruebas de carga para encontrar limites maximos
+  [ ] Analisis y propuesta de mejoras
+  [ ] Re-simulacion con mejoras y conclusiones
+  [ ] Repo GitHub con fuentes y resultados
+  [ ] Detalle de prompts (Prompt Cards)
+  [ ] Presentacion (formato UTEM), exponen TODOS los integrantes
+
+
+---------------------------------------------------------------------
+ ETAPA 0 - PREPARACION DEL ENTORNO
+---------------------------------------------------------------------
+
+PASO 0.1 - Entorno Python y estructura del repo
+PROMPT:
+  "Prepara el proyecto Python para el Trabajo 2: crea un entorno virtual
+   (.venv), un codigo/requirements.txt con ciw, numpy, pandas, matplotlib y
+   scipy, y las carpetas codigo/, docs/, resultados/, resultados/graficos/ y
+   prompts/. Instala las dependencias y verifica que 'import ciw'
+   funcione mostrando la version instalada."
+
+PASO 0.2 - Commit y push (repetir al final de cada etapa)
+PROMPT:
+  "Haz commit de los cambios actuales con un mensaje descriptivo en
+   espanol y haz push a origin main."
+
+
+---------------------------------------------------------------------
+ ETAPA 1 - ELECCION Y MODELADO DEL PROBLEMA
+---------------------------------------------------------------------
+
+PASO 1.1 - Proponer procesos reales candidatos
+PROMPT:
+  "Propon 4 procesos reales en Chile que se puedan modelar como red de
+   colas para el Trabajo 2. Cada uno debe tener al menos 2 colas en
+   serie, al menos una estacion con 3 o mas servidores, y alguna
+   caracteristica que impida resolverlo con formulas M/M/s simples
+   (tiempos de servicio no exponenciales, capacidad finita, prioridades,
+   reprocesos/derivaciones, llegadas que varian segun la hora, etc.).
+   Para cada uno indica: estaciones, flujo del cliente, por que no es
+   resoluble analiticamente, de donde se podrian sacar datos realistas
+   y como genera ingresos. Termina con tu recomendacion."
+
+PASO 1.2 - Definir el modelo elegido
+PROMPT:
+  "Elegimos el proceso: {proceso elegido}. Define el modelo de colas
+   completo: lista de nodos/estaciones, numero de servidores (s) de cada
+   uno, disciplina de la cola (FIFO, prioridad, etc.), capacidad de cada
+   cola, matriz de ruteo entre estaciones (con probabilidades) y tipos
+   de clientes si los hay. Explica en notacion de Kendall cada estacion
+   y justifica por que el sistema completo no se resuelve facilmente con
+   las formulas vistas en el ramo. Guardalo en docs/modelo.md e incluye
+   un diagrama del flujo (Mermaid)."
+
+PASO 1.3 - Validar requisitos del modelo
+PROMPT:
+  "Revisa docs/modelo.md contra los requisitos del enunciado del Trabajo
+   2 (2 colas en serie, una estacion con s>=3, no resoluble con
+   formulas). Dime si cumple cada uno y que ajustar si no."
+
+
+---------------------------------------------------------------------
+ ETAPA 2 - PARAMETROS DE ENTRADA Y JUSTIFICACION ECONOMICA
+---------------------------------------------------------------------
+
+PASO 2.1 - Definir lambda, mu, s, T
+PROMPT:
+  "Para el modelo de docs/modelo.md define los parametros de entrada:
+   tasa de llegada lambda (por hora, y si varia segun la franja
+   horaria), distribucion y tiempo medio de servicio de cada estacion
+   (mu), numero de servidores s, horario de funcionamiento y tiempo de
+   simulacion T, periodo de calentamiento (warm-up) y numero de
+   replicas. Justifica cada valor con fuentes o supuestos razonables
+   del contexto chileno y muestra los calculos. Guardalo en
+   docs/parametros.md."
+
+PASO 2.2 - Factibilidad economica
+PROMPT:
+  "Haz el analisis economico del modelo: precio promedio por cliente,
+   ingresos diarios y mensuales esperados segun lambda, costos (sueldos
+   en CLP de cada operario, arriendo, maquinaria, insumos, servicios) y
+   margen de ganancia. Verifica que el negocio sea factible y, si no lo
+   es, ajusta los parametros y explica por que. Incluye una tabla
+   resumen y agregalo a docs/parametros.md."
+
+PASO 2.3 - Calculo analitico de referencia
+PROMPT:
+  "Calcula con las formulas del ramo (M/M/1, M/M/s, segun corresponda)
+   una aproximacion de rho, L, Lq, W y Wq para cada estacion por
+   separado, aclarando que es solo una referencia porque el sistema real
+   no cumple los supuestos. Verifica que rho < 1 en todas las
+   estaciones. Guardalo en codigo/analitico.py y en docs/parametros.md."
+
+
+---------------------------------------------------------------------
+ ETAPA 3 - SIMULACION BASE CON CIW
+---------------------------------------------------------------------
+
+PASO 3.1 - Implementar el modelo
+PROMPT:
+  "Implementa en codigo/modelo.py la red de colas de docs/modelo.md con la
+   libreria ciw, usando los parametros de docs/parametros.md. Deja todos
+   los parametros en un diccionario/config al inicio para poder variarlos
+   facilmente. Usa semillas (ciw.seed) para reproducibilidad. Comenta el
+   codigo en espanol."
+
+PASO 3.2 - Simulacion y obtencion de indicadores
+PROMPT:
+  "Crea codigo/simular.py que ejecute el modelo con {N} replicas, descarte
+   el periodo de warm-up y calcule para cada estacion y para el sistema
+   completo: W, Wq, L, Lq, rho (utilizacion), throughput, clientes
+   atendidos, clientes rechazados/perdidos (si hay capacidad finita) y
+   el intervalo de confianza al 95%. Guarda los resultados en
+   resultados/base.csv e imprime una tabla resumen."
+
+PASO 3.3 - Validacion del modelo
+PROMPT:
+  "Compara los resultados de la simulacion base con el calculo analitico
+   de codigo/analitico.py. Explica las diferencias y por que ocurren (que
+   supuestos del modelo analitico no se cumplen). Verifica que el modelo
+   se comporte de forma coherente. Guarda el analisis en
+   docs/resultados_base.md."
+
+PASO 3.4 - Interpretacion en el contexto del negocio
+PROMPT:
+  "Interpreta los indicadores de resultados/base.csv en terminos del
+   proceso real: que significa W, Wq, L, Lq y rho para los clientes y
+   para el negocio, cual es el cuello de botella y como impacta en los
+   ingresos. Agregalo a docs/resultados_base.md con graficos guardados
+   en resultados/graficos/."
+
+
+---------------------------------------------------------------------
+ ETAPA 4 - PRUEBAS DE CARGA (LIMITES MAXIMOS)
+---------------------------------------------------------------------
+
+PASO 4.1 - Barrido de carga
+PROMPT:
+  "Crea codigo/pruebas_carga.py que aumente lambda progresivamente desde el
+   valor base hasta {X} veces el valor base (en pasos de {paso}) y para
+   cada nivel calcule W, Wq, L, Lq, rho por estacion. Guarda los
+   resultados en resultados/carga.csv y genera graficos de Wq y rho vs
+   lambda en resultados/graficos/."
+
+PASO 4.2 - Determinar limites
+PROMPT:
+  "Con resultados/carga.csv determina: el lambda maximo que soporta el
+   sistema antes de volverse inestable, el lambda maximo que cumple un
+   nivel de servicio aceptable (ej: Wq < {tiempo maximo aceptable}),
+   que estacion colapsa primero y por que. Simula tambien un escenario
+   de hora punta o evento especial. Guarda el analisis en
+   docs/pruebas_carga.md."
+
+
+---------------------------------------------------------------------
+ ETAPA 5 - PROPUESTA DE MEJORAS
+---------------------------------------------------------------------
+
+PASO 5.1 - Proponer mejoras
+PROMPT:
+  "Con base en docs/resultados_base.md y docs/pruebas_carga.md propone
+   al menos 3 mejoras concretas (ej: agregar servidores en el cuello de
+   botella, reasignar personal, reducir tiempos de servicio con
+   tecnologia, cambiar disciplina de la cola, separar flujos por tipo de
+   cliente). Para cada una indica el costo estimado en CLP, el impacto
+   esperado y como se modela en ciw. Guardalo en docs/mejoras.md."
+
+PASO 5.2 - Simular las mejoras
+PROMPT:
+  "Implementa en codigo/simular_mejoras.py los escenarios de mejora de
+   docs/mejoras.md (cada uno por separado y uno combinado), con las
+   mismas replicas y semillas que la simulacion base. Repite tambien las
+   pruebas de carga para el mejor escenario. Guarda en
+   resultados/mejoras.csv."
+
+PASO 5.3 - Comparacion antes vs despues
+PROMPT:
+  "Compara la situacion base con cada escenario de mejora: tabla con W,
+   Wq, L, Lq, rho, throughput y nuevo lambda maximo; analisis
+   costo-beneficio (inversion vs aumento de ingresos/ahorro, tiempo de
+   recuperacion). Genera graficos comparativos y recomienda la mejor
+   opcion. Guardalo en docs/comparacion.md."
+
+
+---------------------------------------------------------------------
+ ETAPA 6 - CONCLUSIONES Y DOCUMENTACION DEL REPO
+---------------------------------------------------------------------
+
+PASO 6.1 - Conclusiones
+PROMPT:
+  "Redacta las conclusiones del trabajo en docs/conclusiones.md:
+   problema, hallazgos principales, limites del sistema, mejora
+   recomendada con su justificacion economica, limitaciones del modelo
+   y supuestos, y trabajo futuro."
+
+PASO 6.2 - README final
+PROMPT:
+  "Actualiza el README.md con: descripcion del problema, estructura del
+   repositorio, como instalar y ejecutar cada script, resumen de
+   resultados con los graficos principales y enlace a prompts/
+   PROMPT_CARDS.md."
+
+PASO 6.3 - Revisar Prompt Cards
+PROMPT:
+  "Revisa prompts/PROMPT_CARDS.md: verifica que todas las cards esten
+   completas, numeradas y agrupadas por etapa, y dime que pasos
+   importantes del trabajo no tienen card registrada."
+
+
+---------------------------------------------------------------------
+ ETAPA 7 - PRESENTACION
+---------------------------------------------------------------------
+
+PASO 7.1 - Estructura de la presentacion
+PROMPT:
+  "Arma la estructura de la presentacion del Trabajo 2 para {N}
+   integrantes ({nombres}), repartiendo las diapositivas para que todos
+   expongan. Debe incluir: el problema a resolver, decisiones de diseno,
+   evidencia del cumplimiento de cada requisito del enunciado,
+   justificacion de supuestos/parametros/calculos, resultados base,
+   pruebas de carga, mejoras, comparacion y conclusiones. Indica el
+   contenido y el grafico de cada diapositiva."
+
+PASO 7.2 - Crear la presentacion
+PROMPT:
+  "Crea la presentacion siguiendo la estructura acordada y el Manual de
+   Identidad Visual UTEM (colores, logo y tipografia institucional:
+   {adjuntar o describir el manual}). Usa los graficos de
+   resultados/graficos/."
+
+PASO 7.3 - Preparar la defensa
+PROMPT:
+  "Actua como el profesor evaluador del ramo Desempeno de Sistemas.
+   Hazme 10 preguntas dificiles sobre nuestro modelo, parametros,
+   supuestos, resultados y mejoras, y luego dame respuestas sugeridas
+   bien justificadas para cada una."
+
+PASO 7.4 - Checklist final
+PROMPT:
+  "Revisa todo el repositorio y la presentacion contra el checklist de
+   requisitos y entregables del enunciado del Trabajo 2. Marca cada
+   punto como cumplido o pendiente e indica donde esta la evidencia."
+
+=====================================================================
