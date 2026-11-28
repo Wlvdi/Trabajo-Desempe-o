@@ -85,7 +85,7 @@ Enunciado del Trabajo 2 (requisitos del modelo) y la cátedra "Teoría de Colas"
 - Primera propuesta (4 opciones): Planta de Revisión Técnica, urgencia de clínica privada, comida rápida en patio de comidas, lavado de autos. Recomendación: PRT.
 - Segunda propuesta (6 opciones más rebuscadas): centro de ski, centro de distribución en CyberDay, recepción de uva en vendimia, planta de salmón, aeropuerto SCL, banco de sangre. Tabla comparativa de originalidad, datos, economía y dificultad en CIW.
 - Verificación de requisitos: tabla que confirma que las 6 opciones tienen ≥ 2 colas en serie y una estación con s ≥ 3, y tabla de características que rompen las fórmulas del ramo (servicio no exponencial, llegadas variables, prioridades, abandono, bloqueo, red cíclica, horarios, tipos de cliente).
-- Tercera propuesta (temas de autos): taller de servicio técnico de concesionario (recomendado) y, como alternativa más rebuscada, terminal de autos importados en el Puerto de San Antonio.
+- Tercera propuesta (temas de autos): taller de servicio técnico de concesionario (recomendado) y, como alternativa más rebuscada, terminal de autos importados.
 - **Decisión final del grupo:** **Terminal de autos importados** (descarga Ro-Ro → inspección de daños → SAG ↔ lavado → patio con bloqueo → despacho en camión madrina). El modelo se define en PC-03.
 - Decisión inicial (descartada): Banco de sangre (colecta y procesamiento): registro (s=2) → entrevista médica (s=3, con rechazo) → sillones de extracción (s=6) → recuperación → laboratorio. Características no analíticas: abandono por espera, rechazo en entrevista, dos tipos de donación (sangre total ~10 min vs. aféresis 60–90 min), llegadas variables por campañas.
 
@@ -133,7 +133,7 @@ Definir formalmente el modelo de colas del proceso elegido (terminal de vehícul
 - `{proceso elegido}` → Proceso real seleccionado en PC-02 (aquí: terminal de autos importados)
 
 #### Ejemplo de Entrada
-Proceso elegido (terminal de vehículos inspirado en el Puerto de San Antonio), requisitos del enunciado y fórmulas de la cátedra (M/M/1, M/M/s, M/M/1/k).
+Proceso elegido (terminal de vehículos importados genérico en Chile), requisitos del enunciado y fórmulas de la cátedra (M/M/1, M/M/s, M/M/1/k).
 
 #### Ejemplo de Salida Esperada / Obtenida
 Archivo `docs/modelo.md` con:
@@ -157,6 +157,158 @@ Archivo `docs/modelo.md` con:
 #### Iteraciones / Feedback
 - Iteración 1: El tema cambió dos veces antes de este prompt: banco de sangre → se pidió "un tema de autos que sea weno" (se propuso taller de concesionario) → se eligió "terminal de autos importados".
 - Iteración 2: Al prototipar en CIW aparecieron dos errores: las probabilidades de ruteo deben ser `float` y `ciw.dists.Sequential` falla en Python 3.14 (se reemplazó por `Pmf`). Se documentaron en la sección 11 de `docs/modelo.md`.
+
+#### Metadatos
+- **Fecha de creación:** 28/11/2026
+- **Última modificación:** 28/11/2026
+- **Contexto de uso:** Trabajo 2 – Desempeño de Sistemas (INFB8091), UTEM
+- **Agente / Modelo usado:** Claude Code – Claude Opus 5.5
+
+---
+
+## v2.0 – Parámetros de entrada
+
+### PC-04: Definición y justificación de los parámetros de entrada
+
+**Versión:** 1.0 – 28/11/2026
+**Autor:** Wlvdi
+
+#### Objetivo
+Definir todos los parámetros de entrada del modelo del terminal de autos importados (λ, distribuciones y tiempos de servicio μ, servidores s, horarios, T, warm-up y réplicas), justificándolos con datos reales del contexto chileno y mostrando los cálculos, para que la simulación sea creíble y defendible.
+
+#### Prompt Base
+> "Para el modelo de docs/modelo.md define los parametros de entrada:
+>    tasa de llegada lambda (por hora, y si varia segun la franja
+>    horaria), distribucion y tiempo medio de servicio de cada estacion
+>    (mu), numero de servidores s, horario de funcionamiento y tiempo de
+>    simulacion T, periodo de calentamiento (warm-up) y numero de
+>    replicas. Justifica cada valor con fuentes o supuestos razonables
+>    del contexto chileno y muestra los calculos. Guardalo en
+>    docs/parametros.md."
+
+#### Variables / Placeholders
+No aplica
+
+#### Ejemplo de Entrada
+`docs/modelo.md` + búsqueda web de datos reales: vehículos descargados al año en un terminal de vehículos chileno (≈ 248.000 en 2025), ventas ANAC 2025, tamaño de los buques (hasta 6.338 autos), capacidad de descarga (2.500–3.000/día) y de retiro (≈ 1.200/día).
+
+#### Ejemplo de Salida Esperada / Obtenida
+- `docs/parametros.md` con:
+  - λ = 28,3 veh/h (679/día), en lotes por buque: Pmf de 1.000 a 6.000 livianos y de 50 a 350 pesados (5 %); un buque cada 105,1 h (exponencial).
+  - Tiempos de servicio por estación y clase (triangulares y lognormales) con su justificación, y servidores s.
+  - Horario: 24/7, salvo el despacho (08:00–20:00).
+  - Tabla de estabilidad: todas las estaciones con ρ < 1; el despacho (0,80) y el taller (0,73) son los más cargados.
+  - T = 120 días, warm-up = 30 días, 10 réplicas piloto con semillas fijas.
+  - Validación con un prototipo CIW de 60 días: 693 autos/día despachados frente a 679 reales.
+- `docs/modelo.md` actualizado: inspección s = 8, patio K = 8.000, 5 % pesados y lotes de 1.000–6.300.
+
+#### Guías de Estilo
+- **Tono:** Técnico, con cálculos explícitos y fuentes enlazadas
+- **Formato:** Tablas, fórmulas y un bloque de código resumen
+- **Longitud:** Extensa
+
+#### Casos de Prueba
+- Caso 1: Parámetros definidos → λ debe reproducir el volumen anual real (cumple: 28,31 veh/h × 8.760 h ≈ 248.000).
+- Caso 2: Todas las estaciones → ρ < 1 (cumple; máximo 0,80 en el despacho).
+- Caso 3: Simulación de 60 días → el throughput debe ser cercano al real (cumple: 693 frente a 679 por día).
+
+#### Iteraciones / Feedback
+- Iteración 1: Los datos reales mostraron que los buques traen hasta 6.338 autos (no 2.500, como suponía el modelo), así que se ajustaron los lotes y el patio se amplió de 3.500 a 8.000 estacionamientos para que quepa el buque récord.
+- Iteración 2: El cálculo de ρ mostró que el SAG (3 inspectores con 8 min por auto) quedaba inestable (ρ > 1), así que se redujo a una inspección visual de ~2 min para livianos. La inspección de daños subió de s = 6 a s = 8, y los pesados bajaron de 10 % a 5 % según los datos de ANAC.
+
+#### Metadatos
+- **Fecha de creación:** 28/11/2026
+- **Última modificación:** 28/11/2026
+- **Contexto de uso:** Trabajo 2 – Desempeño de Sistemas (INFB8091), UTEM
+- **Agente / Modelo usado:** Claude Code – Claude Opus 5.5
+
+### PC-05: Análisis económico y factibilidad del negocio
+
+**Versión:** 1.0 – 28/11/2026
+**Autor:** Wlvdi
+
+#### Objetivo
+Demostrar que el terminal de vehículos es un negocio factible con los parámetros del modelo (λ = 679 veh/día): calcular el precio promedio por vehículo, los ingresos diarios y mensuales, los costos (personal, arriendo, maquinaria, insumos y servicios) y el margen, y ajustar los supuestos si el resultado no es realista. Responde a la recomendación económica del enunciado.
+
+#### Prompt Base
+> "Haz el analisis economico del modelo: precio promedio por cliente,
+>    ingresos diarios y mensuales esperados segun lambda, costos (sueldos
+>    en CLP de cada operario, arriendo, maquinaria, insumos, servicios) y
+>    margen de ganancia. Verifica que el negocio sea factible y, si no lo
+>    es, ajusta los parametros y explica por que. Incluye una tabla
+>    resumen y agregalo a docs/parametros.md."
+
+#### Variables / Placeholders
+No aplica
+
+#### Ejemplo de Entrada
+`docs/parametros.md` (λ, servidores, probabilidades y estadía en patio) + búsqueda web de tarifas portuarias (no se encontraron tarifas públicas de vehículos en Chile) y de sueldos portuarios (estudio CAMPORT; Indeed y Computrabajo para conductores).
+
+#### Ejemplo de Salida Esperada / Obtenida
+- Sección 10 de `docs/parametros.md` con:
+  - Precio promedio por vehículo: **$64.046** (servicio integral US$ 50/130, almacenaje extra, lavado y reparación).
+  - Ingresos: **$43,5 M/día**, **$1.323,6 M/mes**.
+  - Costos: personal $246,7 M (dotación calculada en FTE desde los servidores del modelo; conductores eventuales por turno) y otros $644,4 M (arriendo de 20 ha, canon, depreciación, maquinaria, insumos y servicios); **total $891,1 M/mes**.
+  - **Margen operacional del 32,7 %**, margen neto del 23,9 %; punto de equilibrio de 152.551 veh/año (61,5 % del volumen).
+  - Tabla que relaciona los indicadores de colas (Wq, bloqueo, ρ, throughput) con su impacto económico.
+
+#### Guías de Estilo
+- **Tono:** Técnico-financiero
+- **Formato:** Tablas con cálculos explícitos y fuentes
+- **Longitud:** Extensa
+
+#### Casos de Prueba
+- Caso 1: Ingresos − costos > 0 con el λ base → factible (cumple: utilidad de $432,5 M/mes).
+- Caso 2: Margen dentro de un rango creíble para un terminal portuario (cumple: 32,7 % operacional, tras el ajuste).
+- Caso 3: Punto de equilibrio menor que el volumen esperado (cumple: 61,5 % del volumen).
+
+#### Iteraciones / Feedback
+- Iteración 1: Con una tarifa de US$ 65/160 y sin canon ni depreciación, el margen daba 62 % (poco creíble) → se agregaron el canon de concesión variable (US$ 6/veh) y la depreciación de la infraestructura (US$ 40 M en 20 años), y se bajó la tarifa a US$ 50/130 → margen del 32,7 %.
+- Iteración 2: Se corrigió el cálculo de la dotación: la jornada legal en 2026 es de 42 h (Ley 40 horas en transición), con 4,2 FTE por puesto 24/7 incluyendo ausentismo.
+
+#### Metadatos
+- **Fecha de creación:** 28/11/2026
+- **Última modificación:** 28/11/2026
+- **Contexto de uso:** Trabajo 2 – Desempeño de Sistemas (INFB8091), UTEM
+- **Agente / Modelo usado:** Claude Code – Claude Opus 5.5
+
+### PC-06: Cálculo analítico de referencia con fórmulas M/M/s
+
+**Versión:** 1.0 – 28/11/2026
+**Autor:** Wlvdi
+
+#### Objetivo
+Calcular con las fórmulas del ramo una aproximación de ρ, L, Lq, W y Wq por estación, verificar la estabilidad (ρ < 1) y dejar una referencia para comparar con la simulación, demostrando que las fórmulas no capturan el comportamiento real del sistema.
+
+#### Prompt Base
+> "Calcula con las formulas del ramo (M/M/1, M/M/s, segun corresponda)
+>    una aproximacion de rho, L, Lq, W y Wq para cada estacion por
+>    separado, aclarando que es solo una referencia porque el sistema real
+>    no cumple los supuestos. Verifica que rho < 1 en todas las
+>    estaciones. Guardalo en codigo/analitico.py y en docs/parametros.md."
+
+#### Variables / Placeholders
+No aplica
+
+#### Ejemplo de Entrada
+Parámetros de `docs/parametros.md` (λ por clase, tiempos de servicio, servidores y probabilidades de ruteo).
+
+#### Ejemplo de Salida Esperada / Obtenida
+- `codigo/parametros.py`: parámetros centralizados del modelo (fuente única para el análisis y la simulación).
+- `codigo/analitico.py`: M/M/s con Erlang C (recursión de Erlang B, estable con s grande), M/M/∞ para el patio y λ efectivo ×2 para el despacho; exporta `resultados/analitico.csv`.
+- Sección 11 de `docs/parametros.md`: tabla de ρ, L, Lq, W y Wq; ρ < 1 en todas las estaciones (máximo 0,799 en el despacho); comparación con la simulación de prueba: las fórmulas subestiman Wq en 1–2 órdenes de magnitud (por ejemplo, despacho 0,03 h frente a 40 h simuladas).
+
+#### Guías de Estilo
+- **Tono:** Técnico
+- **Formato:** Código Python comentado + tablas Markdown
+- **Longitud:** Media
+
+#### Casos de Prueba
+- Caso 1: `python codigo/analitico.py` → imprime la tabla y "ρ < 1 en todas las estaciones: SÍ".
+- Caso 2: Little → L = λ·W en cada estación (cumple por construcción; patio L = 28,31 × 72 = 2.038).
+
+#### Iteraciones / Feedback
+- Iteración 1: Para el patio (s = 8.000) la fórmula clásica de P0 con factoriales desborda → se usó M/M/∞ (es una estadía sin cola) y Erlang C por recursión para las demás estaciones.
 
 #### Metadatos
 - **Fecha de creación:** 28/11/2026
