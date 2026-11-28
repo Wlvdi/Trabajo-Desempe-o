@@ -294,7 +294,7 @@ No aplica
 Parámetros de `docs/parametros.md` (λ por clase, tiempos de servicio, servidores y probabilidades de ruteo).
 
 #### Ejemplo de Salida Esperada / Obtenida
-- `codigo/parametros.py`: parámetros centralizados del modelo (fuente única para el análisis y la simulación).
+- Parámetros centralizados en el diccionario `CONFIG` de `codigo/modelo.py` (fuente única para el análisis y la simulación).
 - `codigo/analitico.py`: M/M/s con Erlang C (recursión de Erlang B, estable con s grande), M/M/∞ para el patio y λ efectivo ×2 para el despacho; exporta `resultados/analitico.csv`.
 - Sección 11 de `docs/parametros.md`: tabla de ρ, L, Lq, W y Wq; ρ < 1 en todas las estaciones (máximo 0,799 en el despacho); comparación con la simulación de prueba: las fórmulas subestiman Wq en 1–2 órdenes de magnitud (por ejemplo, despacho 0,03 h frente a 40 h simuladas).
 
@@ -309,6 +309,69 @@ Parámetros de `docs/parametros.md` (λ por clase, tiempos de servicio, servidor
 
 #### Iteraciones / Feedback
 - Iteración 1: Para el patio (s = 8.000) la fórmula clásica de P0 con factoriales desborda → se usó M/M/∞ (es una estadía sin cola) y Erlang C por recursión para las demás estaciones.
+
+#### Metadatos
+- **Fecha de creación:** 28/11/2026
+- **Última modificación:** 28/11/2026
+- **Contexto de uso:** Trabajo 2 – Desempeño de Sistemas (INFB8091), UTEM
+- **Agente / Modelo usado:** Claude Code – Claude Opus 5.5
+
+---
+
+## v3.0 – Simulación base
+
+### PC-07: Simulación con réplicas, indicadores e intervalos de confianza
+
+**Versión:** 1.0 – 28/11/2026
+**Autor:** Rodrigo
+
+#### Objetivo
+Ejecutar el modelo CIW del escenario base con varias réplicas independientes, descartar el período de calentamiento y obtener por estación y para el sistema completo los indicadores W, Wq, L, Lq, ρ, throughput, clientes atendidos, bloqueados y rechazados, cada uno con su intervalo de confianza del 95 %. Estos resultados son la línea base para la validación, las pruebas de carga y la comparación con las mejoras.
+
+#### Prompt Base
+> "Crea src/simular.py que ejecute el modelo con {N} replicas, descarte
+>    el periodo de warm-up y calcule para cada estacion y para el sistema
+>    completo: W, Wq, L, Lq, rho (utilizacion), throughput, clientes
+>    atendidos, clientes rechazados/perdidos (si hay capacidad finita) y
+>    el intervalo de confianza al 95%. Guarda los resultados en
+>    resultados/base.csv e imprime una tabla resumen."
+
+#### Variables / Placeholders
+- `{N}`: número de réplicas → **10** (piloto definido en `docs/parametros.md`, sección 6).
+
+#### Ejemplo de Entrada
+`codigo/modelo.py` (red CIW y `CONFIG`) con T = 120 días, warm-up = 30 días y semillas 1 a 10.
+
+#### Ejemplo de Salida Esperada / Obtenida
+- `codigo/simular.py`:
+  - Réplicas en paralelo con `multiprocessing` (réplica i → semilla `semilla_base + i`, para usar números aleatorios comunes con los escenarios de mejora).
+  - W y Wq: promedio por vehículo, solo los que entraron después del warm-up. W de la estación = espera + servicio + bloqueo; W del sistema = salida del despacho − llegada a la descarga.
+  - L y Lq: promedio temporal en la ventana [warm-up, T], incluyendo a los vehículos que siguen dentro al final (registros incompletos de CIW).
+  - ρ: tiempo de servicio / (s × horas disponibles); en el despacho solo cuentan las horas de 08:00 a 20:00.
+  - Bloqueados (patio lleno) y rechazados reportados por separado, porque el patio bloquea en vez de rechazar.
+  - IC 95 % con t de Student y réplicas necesarias para una semi-amplitud ≤ 5 % de la media: n = n₀ · (h₀ / h)².
+  - Opciones: `--replicas`, `--dias`, `--warmup-dias`, `--procesos`, `--salida`.
+- `resultados/base.csv` (media, desviación, IC 95 %, semi-amplitud relativa y n requerido por estación e indicador) y `resultados/base_replicas.csv` (valor de cada réplica).
+- Resultados obtenidos (10 réplicas, ~11 min en paralelo):
+  - **Cuello de botella: despacho** → ρ = 0,76 ± 0,13, Wq = 93 ± 47 h, Lq = 3.084 ± 2.082 vehículos.
+  - Taller: ρ = 0,70, Wq = 77 ± 30 h. Descarga: Wq = 22,6 ± 3,6 h (tiempo del buque en muelle).
+  - Sistema: W = 205 ± 50 h (~8,5 días), throughput = 647 ± 120 veh/día; 0 bloqueos y 0 rechazos (el patio nunca se llenó).
+  - Los IC son anchos (h/media entre 15 % y 68 %) porque las llegadas varían mucho entre réplicas (362 a 1.157 veh/día en 90 días, frente a 679 esperados). Cuando superan ~850 veh/día (capacidad del despacho), ρ llega a ~1 y Wq a 170–210 h.
+
+#### Guías de Estilo
+- **Tono:** Técnico
+- **Formato:** Código Python comentado en español + tabla resumen en consola
+- **Longitud:** Media
+
+#### Casos de Prueba
+- Caso 1: `python codigo/simular.py --replicas 3 --dias 30 --warmup-dias 8 --salida prueba` → corre en ~1 min e imprime la tabla con IC (cumple).
+- Caso 2: Throughput del sistema ≈ 679 veh/día (λ de `docs/parametros.md`) → 647 ± 120, el IC contiene a 679 (cumple).
+- Caso 3: Rechazados = 0, porque todas las colas son infinitas salvo el patio, que bloquea (cumple).
+
+#### Iteraciones / Feedback
+- Iteración 1: El prompt pedía `src/simular.py`; se creó en `codigo/simular.py` para respetar la estructura del repositorio.
+- Iteración 2: `Series.clip(min=0)` falla en pandas 3 → se usó `np.clip`. La tabla impresa se arma directo desde el resumen (el `pivot_table` generaba filas duplicadas).
+- Iteración 3: Con 10 réplicas no se alcanza la precisión de ±5 % (harían falta 100–1.800 réplicas). Pendiente de decidir: alargar T (por ejemplo a 1 año) para reducir la variabilidad de las llegadas entre réplicas.
 
 #### Metadatos
 - **Fecha de creación:** 28/11/2026

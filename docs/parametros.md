@@ -290,7 +290,7 @@ Estas relaciones se usarán en la **Etapa 5** para evaluar las mejoras con un an
 
 > ⚠️ **Solo es una referencia.** El sistema real **no cumple** los supuestos de M/M/s: las llegadas son en lote (no Poisson), los servicios no son exponenciales, el patio bloquea, hay retroalimentación y el despacho tiene horario. Aquí cada estación se analiza **por separado**, suponiendo llegadas Poisson con la tasa media de visitas.
 
-Código: `codigo/analitico.py` (parámetros en `codigo/parametros.py`). Resultados: `resultados/analitico.csv`.
+Código: `codigo/analitico.py` (lee los parámetros del diccionario `CONFIG` de `codigo/modelo.py`). Resultados: `resultados/analitico.csv`.
 
 ### 11.1 Método
 
