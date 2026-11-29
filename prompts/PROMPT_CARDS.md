@@ -557,3 +557,114 @@ No aplica
 - **Última modificación:** 29/11/2026 (revisión)
 - **Contexto de uso:** Trabajo 2 – Desempeño de Sistemas (INFB8091), UTEM
 - **Agente / Modelo usado:** Claude Code – Claude Opus 5.5
+
+---
+
+## v3.0 – Simulación base (card agregada después)
+
+### PC-11: Implementación del modelo de colas en CIW
+
+**Versión:** 1.2 – 29/11/2026
+**Autor:** Wlvdi
+
+#### Objetivo
+Traducir el modelo de `docs/modelo.md` a código ejecutable con la librería CIW, con todos los parámetros de `docs/parametros.md` centralizados en una configuración fácil de modificar, para usarlo en la simulación base, las pruebas de carga y las mejoras.
+
+#### Prompt Base
+> "Implementa en codigo/modelo.py la red de colas de docs/modelo.md con la
+>    libreria ciw, usando los parametros de docs/parametros.md. Deja todos
+>    los parametros en un diccionario/config al inicio para poder variarlos
+>    facilmente. Usa semillas (ciw.seed) para reproducibilidad. Comenta el
+>    codigo en espanol."
+
+#### Variables / Placeholders
+No aplica
+
+#### Ejemplo de Entrada
+`docs/modelo.md` (7 estaciones, 2 clases, ruteo, lotes por buque, patio con capacidad finita, horario del despacho) y `docs/parametros.md` (λ, tiempos de servicio, servidores, T, warm-up, réplicas).
+
+#### Ejemplo de Salida Esperada / Obtenida
+- `codigo/modelo.py` con:
+  - `CONFIG`: diccionario al inicio con todos los parámetros, comentado en español.
+  - `nueva_config(...)`: crea escenarios sin modificar el original (por ejemplo, `nueva_config(servidores__despacho=10)`).
+  - `construir_red(cfg)`: red CIW con llegadas en lote (`Pmf`), dos clases, distribuciones triangular y lognormal, matrices de ruteo por clase, patio con capacidad 0 en cola (bloqueo) y despacho con `ciw.Schedule` de 08:00 a 20:00.
+  - `simular(cfg, semilla)` con `ciw.seed` y `registros(q, warmup_h)` → DataFrame de pandas.
+- `codigo/analitico.py` pasa a leer el mismo `CONFIG` (se eliminó `parametros.py` para tener una sola fuente de parámetros).
+- Prueba de 40 días: el modelo corre y entrega Wq por estación (descarga ~22 h, despacho ~25 h, taller ~47 h).
+
+#### Guías de Estilo
+- **Tono:** Técnico
+- **Formato:** Código Python comentado en español
+- **Longitud:** Media (~300 líneas)
+
+#### Casos de Prueba
+- Caso 1: `python codigo/modelo.py` → corre 40 días sin errores e imprime el resumen por estación (cumple).
+- Caso 2: Misma semilla → mismos resultados (cumple; verificado incluso entre dos PC distintos).
+- Caso 3: Versión optimizada vs. CIW original → registros idénticos con la misma semilla (cumple, con y sin bloqueo).
+
+#### Iteraciones / Feedback
+- Iteración 1: El conteo de despachos por día daba 550 (esperado ~679) → se contaron los despachos ocurridos en la ventana medida y se comprobó que la diferencia era variabilidad entre semillas (pocos buques en 30 días).
+- Iteración 2: El modelo era muy lento (1 año ≈ 20+ min por réplica) porque CIW recorre los 8.000 servidores del patio en cada evento → se agregaron `NodoRapido` (FIFO sin copiar la cola) y `NodoPatio` (heap de salidas): ~7 veces más rápido con resultados idénticos.
+- Iteración 3: La serie de tiempo mostró que el patio real superaba los 8.000 puestos (los autos que esperan camión liberaban su estacionamiento) → el despacho pasó a tener cola 0 (el auto espera bloqueado en el patio) y se creó `NodoDespacho`, porque CIW no actualiza la capacidad ni libera bloqueados en los cambios de turno.
+- Iteración 4: Se agregaron después los eventos especiales (`temporada_alta`, `paro_despacho`), el horario extendido y los números aleatorios comunes (`rng_llegadas`), todos desactivados por defecto.
+
+#### Metadatos
+- **Fecha de creación:** 28/11/2026
+- **Última modificación:** 29/11/2026
+- **Contexto de uso:** Trabajo 2 – Desempeño de Sistemas (INFB8091), UTEM
+- **Agente / Modelo usado:** Claude Code – Claude Opus 5.5
+
+---
+
+## v5.0 – Mejoras (card agregada después)
+
+### PC-12: Propuesta de mejoras
+
+**Versión:** 1.1 – 29/11/2026
+**Autor:** Rodrigo
+
+#### Objetivo
+A partir del diagnóstico de la simulación base y de las pruebas de carga, proponer mejoras concretas para los cuellos de botella del terminal, con su costo en CLP, su impacto esperado y la forma de modelarlas en CIW, para luego simularlas (paso 5.2).
+
+#### Prompt Base
+> "Con base en docs/resultados_base.md y docs/pruebas_carga.md propone
+>    al menos 3 mejoras concretas (ej: agregar servidores en el cuello de
+>    botella, reasignar personal, reducir tiempos de servicio con
+>    tecnologia, cambiar disciplina de la cola, separar flujos por tipo de
+>    cliente). Para cada una indica el costo estimado en CLP, el impacto
+>    esperado y como se modela en ciw. Guardalo en docs/mejoras.md."
+
+#### Variables / Placeholders
+No aplica
+
+#### Ejemplo de Entrada
+`docs/resultados_base.md` (despacho como cuello de botella, taller como segundo punto crítico), `docs/pruebas_carga.md` (λ máximo estable ≈ 850 veh/día, λ máximo con servicio ≈ 764 veh/día, eventos) y supuestos de costos de `docs/parametros.md` (sección 10).
+
+#### Ejemplo de Salida Esperada / Obtenida
+- `docs/mejoras.md` con:
+  - **Diagnóstico** de los 4 problemas a resolver (despacho, propagación del atraso al patio y al SAG, fragilidad ante eventos, taller).
+  - **4 mejoras** con costo mensual, inversión, volumen necesario para pagarse, impacto esperado y código CIW: **M1** 10 cuadrillas de despacho ($10,4 M/mes), **M2** despacho de 06:00 a 22:00 ($14,8 M/mes), **M3** tercer técnico de taller ($7,1 M/mes) y **M4** agendamiento de camiones ($8,7 M/mes + $95 M).
+  - **Propuesta C:** M1 + M3 permanentes y M2 solo en temporada alta o después de un paro (~$19,7 M/mes).
+  - **Alternativas descartadas** y por qué (ampliar el patio, más inspectores SAG, prioridad a livianos, etc.).
+  - Resumen comparativo y beneficios frente a costos (todas se pagan reteniendo menos del 2 % del volumen).
+
+#### Guías de Estilo
+- **Tono:** Técnico-económico
+- **Formato:** Markdown con tablas de costos e impacto y bloques de código CIW
+- **Longitud:** Extensa
+
+#### Casos de Prueba
+- Caso 1: Al menos 3 mejoras con costo en CLP, impacto y modelado en CIW (cumple: 4 mejoras + 1 combinada).
+- Caso 2: Los escenarios se pueden construir con `nueva_config` sin errores (cumple: probados en una corrida corta de 12 días).
+- Caso 3: Las estimaciones se confirman al simular (cumple en el paso 5.2: por ejemplo, Wq del despacho con M1 estimado ~30–45 h, simulado 34 h).
+
+#### Iteraciones / Feedback
+- Iteración 1: Se detectó que mejorar solo el despacho deja al taller como nuevo límite (~925 veh/día) → la propuesta combina el despacho con el tercer técnico (M3).
+- Iteración 2 (revisión de Wlvdi): se quitó la referencia a San Antonio, se actualizó la sección 5 con lo realmente simulado y se agregó la sección 6 con los resultados del paso 5.2.
+- Nota: el texto del Prompt Base corresponde al prompt definido en la guía del paso 5.1; confirmar con el autor si lo modificó al usarlo.
+
+#### Metadatos
+- **Fecha de creación:** 29/11/2026
+- **Última modificación:** 29/11/2026
+- **Contexto de uso:** Trabajo 2 – Desempeño de Sistemas (INFB8091), UTEM
+- **Agente / Modelo usado:** Claude Code – Claude Opus 5.5
