@@ -1,0 +1,25 @@
+caso,escenario,van_10_anios,anio_recuperacion
+1. Central: la base pierde volumen desde 764 veh/día (año 4),M1,2440.670472943706,6.0
+1. Central: la base pierde volumen desde 764 veh/día (año 4),M2,2136.237329762499,6.0
+1. Central: la base pierde volumen desde 764 veh/día (año 4),M3,-548.5171174060387,
+1. Central: la base pierde volumen desde 764 veh/día (año 4),M4,2491.0196419000813,6.0
+1. Central: la base pierde volumen desde 764 veh/día (año 4),C,3091.1720268591307,7.0
+1. Central: la base pierde volumen desde 764 veh/día (año 4),C2,2948.955455268527,7.0
+"2. Central, pero solo se pierde el 50 % del exceso",M1,826.9142490758809,7.0
+"2. Central, pero solo se pierde el 50 % del exceso",M2,522.4811058946738,8.0
+"2. Central, pero solo se pierde el 50 % del exceso",M3,-548.5171174060387,
+"2. Central, pero solo se pierde el 50 % del exceso",M4,877.2634180322566,7.0
+"2. Central, pero solo se pierde el 50 % del exceso",C,796.7981815352723,9.0
+"2. Central, pero solo se pierde el 50 % del exceso",C2,654.5816099446688,9.0
+"3. La base ya está en su límite (679 veh/día, hoy)",M1,5548.600600709731,1.0
+"3. La base ya está en su límite (679 veh/día, hoy)",M2,5244.167457528523,1.0
+"3. La base ya está en su límite (679 veh/día, hoy)",M3,-548.5171174060387,
+"3. La base ya está en su límite (679 veh/día, hoy)",M4,5598.9497696661065,1.0
+"3. La base ya está en su límite (679 veh/día, hoy)",C,11139.452059880494,1.0
+"3. La base ya está en su límite (679 veh/día, hoy)",C2,11048.652646625673,1.0
+4. Ya en el límite y se pierde el 50 %,M1,2380.8793129588935,1.0
+4. Ya en el límite y se pierde el 50 %,M2,2076.4461697776865,1.0
+4. Ya en el límite y se pierde el 50 %,M3,-548.5171174060387,
+4. Ya en el límite y se pierde el 50 %,M4,2431.228481915269,2.0
+4. Ya en el límite y se pierde el 50 %,C,4820.938198045954,2.0
+4. Ya en el límite y se pierde el 50 %,C2,4704.430205623241,2.0

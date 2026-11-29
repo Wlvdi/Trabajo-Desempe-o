@@ -91,11 +91,12 @@ ESCENARIOS = {
     "M4": ("Agendamiento (carga −20 %)",
            dict(servicio__liv__despacho=("tri", 3, 5, 7), servicio__pes__despacho=("tri", 8, 12, 16))),
     "C": ("Propuesta: M1 + M3", dict(servidores__despacho=10, servidores__taller=3)),
+    "C2": ("Alternativa: M2 + M3", dict(horario_despacho=(6, 22), servidores__taller=3)),
 }
 DESCRIPCION = {"base": "Escenario base", **{k: v[0] for k, v in ESCENARIOS.items()}}
 # Duración relativa esperada de una corrida (para lanzar primero las más lentas):
 # sin mejorar el despacho las colas son largas y CIW es más lento
-LENTITUD = {"base": 4, "M3": 4, "M2": 1.3, "M1": 1, "M4": 1, "C": 1}
+LENTITUD = {"base": 4, "M3": 4, "M2": 1.3, "M1": 1, "M4": 1, "C": 1, "C2": 1}
 MEJOR = "C"
 
 # Pruebas de carga del mejor escenario (mismo método que pruebas_carga.py)
@@ -374,7 +375,7 @@ def _guardar(fig, nombre):
 
 
 def graficar_escenarios(res):
-    orden = [e for e in ["base", "M1", "M2", "M3", "M4", "C"]
+    orden = [e for e in ["base", "M1", "M2", "M3", "M4", "C", "C2"]
              if e in set(res["escenario"])]
     paneles = [("Despacho madrina", "Wq", "Espera por camión: Wq del despacho (h)", 1),
                ("Taller", "Wq", "Espera en el taller: Wq (h)", 1),
