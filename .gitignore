@@ -18,3 +18,6 @@ venv/
 
 # Checkpoints de réplicas en curso (se regeneran)
 resultados/parcial/
+
+# Guía personal paso a paso (no se versiona)
+docs/Guia_Paso_a_Paso.txt

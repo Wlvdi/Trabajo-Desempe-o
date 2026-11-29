@@ -1,45 +1,27 @@
-λ base = 679 veh/día · factores: [1.0, 1.1, 1.2, 1.3, 1.4, 1.5]
+λ base = 679 veh/día · factores: [1.0, 1.05, 1.1, 1.15, 1.2, 1.3, 1.4, 1.5]
 T = 120 días (warm-up 30) · 5 procesos
-6 factores × 5 réplicas = 30 corridas (0 ya guardadas, 30 pendientes)
-  factor 1.50 réplica 2:  441.4 s   [1/30,    443 s]
-  factor 1.50 réplica 4:  444.7 s   [2/30,    446 s]
-  factor 1.50 réplica 3:  507.8 s   [3/30,    509 s]
-  factor 1.50 réplica 1:  611.1 s   [4/30,    613 s]
-  factor 1.50 réplica 5:  678.8 s   [5/30,    681 s]
-  factor 1.40 réplica 4:  286.2 s   [6/30,    899 s]
-  factor 1.40 réplica 2:  529.6 s   [7/30,    976 s]
-  factor 1.40 réplica 1:  535.0 s   [8/30,    978 s]
-  factor 1.40 réplica 5:  325.7 s   [9/30,   1006 s]
-  factor 1.40 réplica 3:  606.4 s   [10/30,   1116 s]
-  factor 1.30 réplica 2:  240.0 s   [11/30,   1216 s]
-  factor 1.30 réplica 3:  348.1 s   [12/30,   1326 s]
-  factor 1.30 réplica 5:  303.8 s   [13/30,   1420 s]
-  factor 1.30 réplica 1:  628.8 s   [14/30,   1528 s]
-  factor 1.30 réplica 4:  529.9 s   [15/30,   1536 s]
-  factor 1.20 réplica 3:  117.7 s   [16/30,   1537 s]
-  factor 1.20 réplica 1:  380.1 s   [17/30,   1596 s]
-  factor 1.20 réplica 2:  368.2 s   [18/30,   1694 s]
-  factor 1.10 réplica 2:  197.2 s   [19/30,   1793 s]
-  factor 1.20 réplica 5:  314.4 s   [20/30,   1850 s]
-  factor 1.20 réplica 4:  445.0 s   [21/30,   1973 s]
-  factor 1.10 réplica 1:  467.6 s   [22/30,   2005 s]
-  factor 1.10 réplica 4:  265.7 s   [23/30,   2059 s]
-  factor 1.00 réplica 2:   89.3 s   [24/30,   2094 s]
-  factor 1.10 réplica 5:  280.9 s   [25/30,   2131 s]
-  factor 1.00 réplica 1:  178.6 s   [26/30,   2151 s]
-  factor 1.10 réplica 3:  484.9 s   [27/30,   2179 s]
-  factor 1.00 réplica 3:  129.1 s   [28/30,   2188 s]
-  factor 1.00 réplica 4:  104.4 s   [29/30,   2199 s]
-  factor 1.00 réplica 5:  113.9 s   [30/30,   2245 s]
-Tiempo total: 2246 s · guardado resultados/carga.csv
+8 factores × 5 réplicas = 40 corridas (30 ya guardadas, 10 pendientes)
+  factor 1.15 réplica 5:  110.8 s   [1/10,    113 s]
+  factor 1.15 réplica 4:  173.6 s   [2/10,    176 s]
+  factor 1.15 réplica 3:  210.7 s   [3/10,    213 s]
+  factor 1.15 réplica 1:  233.0 s   [4/10,    235 s]
+  factor 1.05 réplica 1:  290.3 s   [5/10,    403 s]
+  factor 1.05 réplica 2:  238.7 s   [6/10,    414 s]
+  factor 1.15 réplica 2:  462.8 s   [7/10,    465 s]
+  factor 1.05 réplica 4:  274.1 s   [8/10,    509 s]
+  factor 1.05 réplica 3:  309.0 s   [9/10,    522 s]
+  factor 1.05 réplica 5:  160.4 s   [10/10,    564 s]
+Tiempo total: 564 s · guardado resultados/carga.csv
         λ (veh/día)  (descarga, Wq)  (descarga, rho)  (despacho, Wq)  (despacho, rho)  (sag, Wq)  (sag, rho)  (taller, Wq)  (taller, rho)      W  bloqueados  throughput
 factor                                                                                                                                                                  
-1.0           679.0           20.19             0.25           67.07             0.73      23.76        0.44         80.93           0.71  191.5      3293.2       616.2
-1.1           747.0           20.58             0.27          100.66             0.89      97.83        0.50        136.41           0.83  314.0      6128.8       761.3
-1.2           815.0           19.38             0.32           93.10             0.90      68.86        0.50        131.65           0.85  253.3      6957.6       771.1
-1.3           883.0           23.48             0.34          113.32             0.93     245.68        0.54        311.02           0.90  468.7     10119.0       799.6
-1.4           951.0           18.80             0.34          109.65             0.94     132.50        0.55        199.26           0.92  338.4      8544.0       800.4
-1.5          1019.0           22.70             0.43          130.92             0.95     243.38        0.58        343.94           0.95  472.2     13856.4       804.2
+1.00          679.0           20.19             0.25           67.07             0.73      23.76        0.44         80.93           0.71  191.5      3293.2       616.2
+1.05          713.0           20.13             0.28           71.58             0.82      40.59        0.48         92.32           0.76  207.9      3358.6       697.9
+1.10          747.0           20.58             0.27          100.66             0.89      97.83        0.50        136.41           0.83  314.0      6128.8       761.3
+1.15          781.0           14.09             0.23           70.17             0.76      48.03        0.44         93.00           0.71  217.4      2770.2       644.8
+1.20          815.0           19.38             0.32           93.10             0.90      68.86        0.50        131.65           0.85  253.3      6957.6       771.1
+1.30          883.0           23.48             0.34          113.32             0.93     245.68        0.54        311.02           0.90  468.7     10119.0       799.6
+1.40          951.0           18.80             0.34          109.65             0.94     132.50        0.55        199.26           0.92  338.4      8544.0       800.4
+1.50         1019.0           22.70             0.43          130.92             0.95     243.38        0.58        343.94           0.95  472.2     13856.4       804.2
 
 Gráficos:
    resultados/graficos/06_carga_wq.png

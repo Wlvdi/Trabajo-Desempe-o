@@ -17,6 +17,7 @@ Uso desde otros scripts:
 import copy
 import heapq
 import math
+import random
 
 import ciw
 import pandas as pd
@@ -77,6 +78,12 @@ CONFIG = {
     "warmup_h": 30 * 24,     # 30 días de calentamiento
     "replicas": 10,
     "semilla_base": 1,       # réplica i usa la semilla semilla_base + i
+
+    # --- Eventos especiales (None = operación normal) ---
+    # Temporada alta: (hora_inicio, hora_fin, factor) -> buques factor veces más seguidos
+    "temporada_alta": None,
+    # Paro de transporte: (hora_inicio, hora_fin) -> el despacho no opera
+    "paro_despacho": None,
 }
 
 # Orden de los nodos en CIW (nodo 1 = índice 0)
@@ -157,18 +164,63 @@ def _matriz_ruteo(cfg, clase):
     return m                       # despacho -> sale (fila de ceros)
 
 
+class LlegadaBuques(ciw.dists.Distribution):
+    """
+    Tiempo entre buques exponencial cuya media cambia en una ventana de tiempo
+    (temporada alta). Fuera de la ventana es idéntica a Exponential(1/media).
+    Usa el generador de CIW (random), así que respeta ciw.seed.
+    """
+
+    def __init__(self, media_h, t_ini=None, t_fin=None, factor=1.0):
+        self.media_h, self.t_ini, self.t_fin, self.factor = media_h, t_ini, t_fin, factor
+
+    def sample(self, t=None, ind=None):
+        media = self.media_h
+        if self.t_ini is not None and t is not None and self.t_ini <= t < self.t_fin:
+            media = self.media_h / self.factor
+        return random.expovariate(1 / media)
+
+    def __repr__(self):
+        return f"LlegadaBuques({self.media_h}, {self.t_ini}, {self.t_fin}, {self.factor})"
+
+
+def _horario_despacho(cfg):
+    """
+    Horario del despacho. Normal: ciclo diario [0 | s | 0] con cambios a las
+    abre/cierra/24 h. Con paro: se arma el calendario completo día a día y los
+    turnos que caen dentro del paro quedan con 0 cuadrillas.
+    """
+    s = cfg["servidores"]["despacho"]
+    abre, cierra = cfg["horario_despacho"]
+    if not cfg.get("paro_despacho"):
+        return ciw.Schedule(numbers_of_servers=[0, s, 0], shift_end_dates=[abre, cierra, 24])
+    p_ini, p_fin = cfg["paro_despacho"]
+    dias = int(math.ceil(cfg["t_sim_h"] / 24)) + 1
+    numeros, fines = [], []
+    for d in range(dias):
+        b = d * 24
+        abierto = not (p_ini < b + cierra and b + abre < p_fin)   # turno toca el paro -> cerrado
+        numeros += [0, s if abierto else 0, 0]
+        fines += [b + abre, b + cierra, b + 24]
+    return ciw.Schedule(numbers_of_servers=numeros, shift_end_dates=fines)
+
+
 def construir_red(cfg=CONFIG):
     """Crea la red de CIW a partir de una configuración."""
     s = cfg["servidores"]
     abre, cierra = cfg["horario_despacho"]
     # Horario diario del despacho (se repite cada 24 h)
-    horario = ciw.Schedule(numbers_of_servers=[0, s["despacho"], 0],
-                           shift_end_dates=[abre, cierra, 24])
+    horario = _horario_despacho(cfg)
 
     llegadas, lotes, servicios, ruteo = {}, {}, {}, {}
     for c in CLASES:
         # Solo se llega al nodo 1 (descarga); el resto recibe flujo interno
-        llegadas[c] = [ciw.dists.Exponential(1 / cfg["tiempo_entre_buques_h"])] + [None] * 6
+        ta = cfg.get("temporada_alta")
+        if ta:
+            dist = LlegadaBuques(cfg["tiempo_entre_buques_h"], *ta)
+        else:
+            dist = ciw.dists.Exponential(1 / cfg["tiempo_entre_buques_h"])
+        llegadas[c] = [dist] + [None] * 6
         valores, probs = cfg["lote"][c]
         lotes[c] = [ciw.dists.Pmf(valores, probs)] + [ciw.dists.Deterministic(1)] * 6
         servicios[c] = [_distribucion(cfg["servicio"][c][n]) for n in NODOS]

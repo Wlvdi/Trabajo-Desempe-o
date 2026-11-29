@@ -436,3 +436,55 @@ Modelo corregido (`codigo/modelo.py`, patio con bloqueo y despacho por turnos) y
 - **Última modificación:** 29/11/2026
 - **Contexto de uso:** Trabajo 2 – Desempeño de Sistemas (INFB8091), UTEM
 - **Agente / Modelo usado:** Claude Code – Claude Opus 5.5
+
+### PC-09: Límites del sistema y eventos especiales
+
+**Versión:** 1.0 – 29/11/2026
+**Autor:** Wlvdi
+
+#### Objetivo
+A partir de las pruebas de carga, determinar el λ máximo estable, el λ máximo que cumple un nivel de servicio, qué estación colapsa primero y por qué, y simular eventos especiales (hora punta / evento) para medir la fragilidad del terminal.
+
+#### Prompt Base
+> "Con resultados/carga.csv determina: el lambda maximo que soporta el
+>    sistema antes de volverse inestable, el lambda maximo que cumple un
+>    nivel de servicio aceptable (ej: Wq < {tiempo maximo aceptable}),
+>    que estacion colapsa primero y por que. Simula tambien un escenario
+>    de hora punta o evento especial. Guarda el analisis en
+>    docs/pruebas_carga.md."
+
+#### Variables / Placeholders
+- `{tiempo maximo aceptable}` → **72 h de espera por camión** (Wq del despacho), porque la tarifa incluye 3 días de patio libres; más allá, el atraso es atribuible al terminal. Criterio complementario: W del sistema ≤ 10 días.
+
+#### Ejemplo de Entrada
+`resultados/carga.csv` y `carga_replicas.csv` (PC-08), más dos niveles nuevos (× 1,05 y × 1,15) para precisar los límites.
+
+#### Ejemplo de Salida Esperada / Obtenida
+- `codigo/limites.py`: estima los límites **réplica por réplica con el volumen real** que llegó (el número de buques es aleatorio y el λ nominal no basta). Gráfico `10_limites.png`.
+- `codigo/escenarios_especiales.py` + eventos en `codigo/modelo.py` (`temporada_alta`, `paro_despacho`): temporada alta (30 días, λ × 1,5) y paro de camioneros (4 días sin despacho). Gráfico `09_eventos_especiales.png`.
+- `docs/pruebas_carga.md` con:
+  - **λ máximo estable ≈ 850 veh/día (1,25 × base):** simulado 847 ± 13 frente a 851 teórico.
+  - **λ máximo con nivel de servicio ≈ 764 veh/día (1,12 × base);** con ~3 % de crecimiento anual se supera en ~4 años.
+  - **Colapsa primero el despacho:** menor holgura (+25 %), horario de 12 h, demanda en olas, y colapso que se propaga hacia atrás (patio lleno → SAG bloqueado). El taller es el segundo.
+  - **Eventos:** el paro de 4 días lleva el tiempo en el terminal a 16,2 días (normal: 6,8) y tarda ~23 días en recuperarse; la temporada alta lo lleva a 12 días, con el patio lleno ~730 h y sin recuperarse en 45 días.
+
+#### Guías de Estilo
+- **Tono:** Técnico-analítico
+- **Formato:** Markdown con tablas, gráficos y conclusiones
+- **Longitud:** Extensa
+
+#### Casos de Prueba
+- Caso 1: Capacidad simulada vs. teórica del despacho → deben coincidir (cumple: 847 ± 13 vs. 851).
+- Caso 2: Eventos sin activar → el modelo debe dar registros idénticos al normal (cumple, verificado).
+- Caso 3: Paro → ningún despacho dentro del paro y el atraso se despacha al reabrir (cumple: 0 despachos durante el paro; 435 autos el primer día tras reabrir).
+
+#### Iteraciones / Feedback
+- Iteración 1: Con el promedio por nivel, el × 1,15 parecía mejor que el × 1,10 (sus réplicas recibieron por azar menos buques) → se pasó a un análisis réplica por réplica con el volumen real.
+- Iteración 2: El promedio por nivel sugería un techo de ~800 veh/día, pero mezclaba réplicas saturadas y no saturadas → con solo las saturadas el techo es 847, igual al teórico.
+- Iteración 3: El gráfico de eventos tenía la leyenda desplazando los paneles → se movió a nivel de figura.
+
+#### Metadatos
+- **Fecha de creación:** 29/11/2026
+- **Última modificación:** 29/11/2026
+- **Contexto de uso:** Trabajo 2 – Desempeño de Sistemas (INFB8091), UTEM
+- **Agente / Modelo usado:** Claude Code – Claude Opus 5.5
