@@ -84,6 +84,16 @@ CONFIG = {
     "temporada_alta": None,
     # Paro de transporte: (hora_inicio, hora_fin) -> el despacho no opera
     "paro_despacho": None,
+    # Horario extendido temporal (mejora M2 flexible): (hora_inicio, hora_fin, (abre, cierra))
+    # -> los días que empiezan dentro de la ventana el despacho opera con ese horario
+    "horario_extendido": None,
+
+    # --- Números aleatorios comunes ---
+    # True: buques y lotes usan un generador propio derivado de la semilla, así
+    # que la réplica i trae los mismos buques en todos los escenarios y se pueden
+    # comparar réplica contra réplica (lo usa codigo/simular_mejoras.py).
+    # False (por defecto): generador único de CIW, como en los resultados base.
+    "rng_llegadas": False,
 }
 
 # Orden de los nodos en CIW (nodo 1 = índice 0)
@@ -168,61 +178,95 @@ class LlegadaBuques(ciw.dists.Distribution):
     """
     Tiempo entre buques exponencial cuya media cambia en una ventana de tiempo
     (temporada alta). Fuera de la ventana es idéntica a Exponential(1/media).
-    Usa el generador de CIW (random), así que respeta ciw.seed.
+    Por defecto usa el generador de CIW (random), así que respeta ciw.seed; con
+    rng usa un generador propio (números aleatorios comunes, ver rng_llegadas).
     """
 
-    def __init__(self, media_h, t_ini=None, t_fin=None, factor=1.0):
+    def __init__(self, media_h, t_ini=None, t_fin=None, factor=1.0, rng=None):
         self.media_h, self.t_ini, self.t_fin, self.factor = media_h, t_ini, t_fin, factor
+        self.rng = rng or random
 
     def sample(self, t=None, ind=None):
         media = self.media_h
         if self.t_ini is not None and t is not None and self.t_ini <= t < self.t_fin:
             media = self.media_h / self.factor
-        return random.expovariate(1 / media)
+        return self.rng.expovariate(1 / media)
 
     def __repr__(self):
         return f"LlegadaBuques({self.media_h}, {self.t_ini}, {self.t_fin}, {self.factor})"
 
 
+class LoteBuque(ciw.dists.Distribution):
+    """Vehículos por buque (Pmf) con generador propio (números aleatorios comunes)."""
+
+    def __init__(self, valores, probs, rng):
+        self.valores, self.probs, self.rng = list(valores), list(probs), rng
+
+    def sample(self, t=None, ind=None):
+        return self.rng.choices(self.valores, weights=self.probs)[0]
+
+    def __repr__(self):
+        return f"LoteBuque({self.valores}, {self.probs})"
+
+
 def _horario_despacho(cfg):
     """
     Horario del despacho. Normal: ciclo diario [0 | s | 0] con cambios a las
-    abre/cierra/24 h. Con paro: se arma el calendario completo día a día y los
-    turnos que caen dentro del paro quedan con 0 cuadrillas.
+    abre/cierra/24 h. Con paro u horario extendido temporal: se arma el
+    calendario completo día a día; los turnos que caen dentro del paro quedan
+    con 0 cuadrillas y los días dentro de la ventana de horario extendido usan
+    ese horario.
     """
     s = cfg["servidores"]["despacho"]
     abre, cierra = cfg["horario_despacho"]
-    if not cfg.get("paro_despacho"):
+    paro, ext = cfg.get("paro_despacho"), cfg.get("horario_extendido")
+    if not paro and not ext:
         return ciw.Schedule(numbers_of_servers=[0, s, 0], shift_end_dates=[abre, cierra, 24])
-    p_ini, p_fin = cfg["paro_despacho"]
     dias = int(math.ceil(cfg["t_sim_h"] / 24)) + 1
     numeros, fines = [], []
     for d in range(dias):
         b = d * 24
-        abierto = not (p_ini < b + cierra and b + abre < p_fin)   # turno toca el paro -> cerrado
+        a, c = abre, cierra
+        if ext and ext[0] <= b < ext[1]:          # día dentro de la ventana extendida
+            a, c = ext[2]
+        abierto = not (paro and paro[0] < b + c and b + a < paro[1])  # turno toca el paro -> cerrado
         numeros += [0, s if abierto else 0, 0]
-        fines += [b + abre, b + cierra, b + 24]
+        fines += [b + a, b + c, b + 24]
     return ciw.Schedule(numbers_of_servers=numeros, shift_end_dates=fines)
 
 
-def construir_red(cfg=CONFIG):
-    """Crea la red de CIW a partir de una configuración."""
+def construir_red(cfg=CONFIG, semilla=None):
+    """
+    Crea la red de CIW a partir de una configuración. Con cfg["rng_llegadas"],
+    los buques y sus lotes usan un generador propio por clase, derivado de la
+    semilla: la misma semilla trae exactamente los mismos buques en todos los
+    escenarios (números aleatorios comunes).
+    """
     s = cfg["servidores"]
     abre, cierra = cfg["horario_despacho"]
     # Horario diario del despacho (se repite cada 24 h)
     horario = _horario_despacho(cfg)
+    comunes = cfg.get("rng_llegadas") and semilla is not None
 
     llegadas, lotes, servicios, ruteo = {}, {}, {}, {}
-    for c in CLASES:
+    for k, c in enumerate(CLASES):
         # Solo se llega al nodo 1 (descarga); el resto recibe flujo interno
-        ta = cfg.get("temporada_alta")
-        if ta:
-            dist = LlegadaBuques(cfg["tiempo_entre_buques_h"], *ta)
-        else:
-            dist = ciw.dists.Exponential(1 / cfg["tiempo_entre_buques_h"])
-        llegadas[c] = [dist] + [None] * 6
+        ta = cfg.get("temporada_alta") or (None, None, 1.0)
         valores, probs = cfg["lote"][c]
-        lotes[c] = [ciw.dists.Pmf(valores, probs)] + [ciw.dists.Deterministic(1)] * 6
+        if comunes:
+            # Un generador para los tiempos entre buques y otro para los lotes, por clase
+            rng_t = random.Random(semilla * 1000 + 2 * k)
+            rng_l = random.Random(semilla * 1000 + 2 * k + 1)
+            dist = LlegadaBuques(cfg["tiempo_entre_buques_h"], *ta, rng=rng_t)
+            lote = LoteBuque(valores, probs, rng_l)
+        else:
+            if cfg.get("temporada_alta"):
+                dist = LlegadaBuques(cfg["tiempo_entre_buques_h"], *ta)
+            else:
+                dist = ciw.dists.Exponential(1 / cfg["tiempo_entre_buques_h"])
+            lote = ciw.dists.Pmf(valores, probs)
+        llegadas[c] = [dist] + [None] * 6
+        lotes[c] = [lote] + [ciw.dists.Deterministic(1)] * 6
         servicios[c] = [_distribucion(cfg["servicio"][c][n]) for n in NODOS]
         ruteo[c] = _matriz_ruteo(cfg, c)
 
@@ -357,7 +401,7 @@ def simular(cfg=CONFIG, semilla=None, t_sim_h=None, optimizado=True):
         tipos = [NodoRapido] * 5 + [NodoPatio, NodoDespacho]
     else:
         tipos = [ciw.Node] * 6 + [NodoDespachoCIW]
-    q = ciw.Simulation(construir_red(cfg), node_class=tipos)
+    q = ciw.Simulation(construir_red(cfg, semilla), node_class=tipos)
     q.simulate_until_max_time(t_sim_h or cfg["t_sim_h"])
     return q
 

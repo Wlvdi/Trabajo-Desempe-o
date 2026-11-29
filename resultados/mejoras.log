@@ -1,0 +1,99 @@
+47 corridas (12 ya guardadas, 35 pendientes) · 8 procesos
+  escenario M3                     réplica  1:    221 s   [1/35,   3.7 min]
+  escenario base                   réplica  1:    239 s   [2/35,   4.0 min]
+  escenario M3                     réplica  3:    285 s   [3/35,   4.8 min]
+  escenario base                   réplica  3:    292 s   [4/35,   4.9 min]
+  escenario M3                     réplica  5:    340 s   [5/35,   5.7 min]
+  escenario M3                     réplica  4:    398 s   [6/35,   6.7 min]
+  escenario M3                     réplica  2:    399 s   [7/35,   6.7 min]
+  escenario base                   réplica  2:    401 s   [8/35,   6.7 min]
+  escenario M1                     réplica  1:    171 s   [9/35,   7.6 min]
+  escenario M1                     réplica  2:    258 s   [10/35,   9.2 min]
+  escenario M1                     réplica  3:    256 s   [11/35,  10.0 min]
+  escenario C                      réplica  1:    195 s   [12/35,  10.0 min]
+  escenario base                   réplica  5:    380 s   [13/35,  10.3 min]
+  escenario M1                     réplica  5:    232 s   [14/35,  10.6 min]
+  escenario base                   réplica  4:    419 s   [15/35,  10.7 min]
+  evento    C_normal               réplica  2:     32 s   [16/35,  11.1 min]
+  evento    C_normal               réplica  1:     58 s   [17/35,  11.3 min]
+  escenario C                      réplica  2:    254 s   [18/35,  11.8 min]
+  escenario M1                     réplica  4:    312 s   [19/35,  11.9 min]
+  evento    C_temporada            réplica  2:     40 s   [20/35,  12.0 min]
+  evento    C_normal               réplica  3:     89 s   [21/35,  12.2 min]
+  evento    C_temporada            réplica  1:     69 s   [22/35,  12.2 min]
+  evento    C_temporada_M2         réplica  2:     38 s   [23/35,  12.6 min]
+  evento    C_temporada_M2         réplica  1:     63 s   [24/35,  12.9 min]
+  escenario C                      réplica  3:    226 s   [25/35,  13.0 min]
+  evento    C_paro                 réplica  2:     34 s   [26/35,  13.2 min]
+  evento    C_paro                 réplica  1:     65 s   [27/35,  13.3 min]
+  evento    C_temporada            réplica  3:     91 s   [28/35,  13.4 min]
+  escenario C                      réplica  5:    207 s   [29/35,  13.4 min]
+  evento    C_temporada_M2         réplica  3:     86 s   [30/35,  13.6 min]
+  evento    C_paro_M2              réplica  2:     28 s   [31/35,  13.6 min]
+  evento    C_paro_M2              réplica  1:     52 s   [32/35,  13.8 min]
+  evento    C_paro                 réplica  3:     66 s   [33/35,  14.0 min]
+  escenario C                      réplica  4:    251 s   [34/35,  14.1 min]
+  evento    C_paro_M2              réplica  3:     54 s   [35/35,  14.2 min]
+
+Tiempo total de simulación: 14.2 min
+
+Escenarios (media ± semi-amplitud del IC 95 %):
+
+     Wq taller (h)     ρ taller   Wq SAG (h) Bloqueados SAG/año Ocupación patio Wq despacho (h)   ρ despacho W sistema (días) Despachados/día
+base      114 ± 54  0.77 ± 0.06  74.7 ± 84.9      21924 ± 15674     4666 ± 1020     86.1 ± 24.0  0.83 ± 0.07       11.2 ± 4.6        704 ± 60
+M1        115 ± 58  0.76 ± 0.06  16.1 ± 13.6          178 ± 222      3174 ± 613     35.0 ± 12.5  0.66 ± 0.06        6.5 ± 1.1        707 ± 62
+M3      19.9 ± 5.1  0.51 ± 0.04  77.4 ± 87.3      22407 ± 15831     4674 ± 1007     86.4 ± 23.4  0.83 ± 0.07       11.2 ± 4.6        704 ± 60
+C       20.6 ± 7.1  0.51 ± 0.04  17.5 ± 14.9          170 ± 202      3198 ± 612     35.8 ± 12.5  0.66 ± 0.06        6.5 ± 1.1        707 ± 62
+
+Validez (diferencia pareada vs. base: significativa, p < 0,05, o IC ≤ ±10% de la base):
+
+escenario       indicador  replicas  media  media_base     dif  cambio_pct  h_rel  p_pareado  n_para_10pct  valido
+       M1     Wq descarga         5  19.80       19.80   -0.00        -0.0  0.001     0.6404             5    True
+       M1      ρ despacho         5   0.66        0.83   -0.16       -19.6  0.028     0.0000             5    True
+       M1     Wq despacho         5  35.03       86.07  -51.04       -59.3  0.161     0.0005            14    True
+       M1       Wq taller         5 115.08      114.09    0.99         0.9  0.123     0.8534             8   False
+       M1          Wq SAG         5  16.14       74.69  -58.55       -78.4  0.964     0.0869           465   False
+       M1       W sistema         5 156.01      268.79 -112.78       -42.0  0.319     0.0218            51    True
+       M1 Despachados/día         5 707.47      704.18    3.29         0.5  0.027     0.6602             5    True
+       M3     Wq descarga         5  19.80       19.80   -0.01        -0.0  0.001     0.1568             5    True
+       M3      ρ despacho         5   0.83        0.83    0.00         0.0  0.001     0.7585             5    True
+       M3     Wq despacho         5  86.44       86.07    0.37         0.4  0.007     0.1532             5    True
+       M3       Wq taller         5  19.89      114.09  -94.20       -82.6  0.434     0.0062            95    True
+       M3          Wq SAG         5  77.38       74.69    2.70         3.6  0.032     0.0362             5    True
+       M3       W sistema         5 268.99      268.79    0.20         0.1  0.004     0.6238             5    True
+       M3 Despachados/día         5 704.16      704.18   -0.02        -0.0  0.000     0.8871             5    True
+        C     Wq descarga         5  19.80       19.80    0.00         0.0  0.001     0.9993             5    True
+        C      ρ despacho         5   0.66        0.83   -0.16       -19.6  0.028     0.0000             5    True
+        C     Wq despacho         5  35.83       86.07  -50.24       -58.4  0.159     0.0005            13    True
+        C       Wq taller         5  20.61      114.09  -93.48       -81.9  0.421     0.0057            89    True
+        C          Wq SAG         5  17.51       74.69  -57.18       -76.6  0.948     0.0884           450   False
+        C       W sistema         5 155.30      268.79 -113.48       -42.2  0.321     0.0217            52    True
+        C Despachados/día         5 707.47      704.18    3.29         0.5  0.027     0.6594             5    True
+
+ATENCIÓN: 3 indicador(es) sin validar -> correr con --replicas 465
+   resultados\graficos\11_mejoras_comparacion.png
+
+Pruebas de carga de C (Propuesta: M1 + M3):
+        λ nominal  (despacho, Wq)  (despacho, rho)  (sag, Wq)  (sag, rho)  (taller, Wq)  (taller, rho)  W (días)  throughput
+factor                                                                                                                      
+1.2         815.0           47.09             0.67      77.08        0.49         45.06           0.56       9.2       709.9
+1.4         951.0           60.60             0.80      44.78        0.57         26.39           0.61       8.7       846.9
+1.6        1087.0           86.40             0.97     163.35        0.69         58.45           0.79      15.0      1039.0
+1.8        1223.0           97.18             1.01     189.26        0.72         72.31           0.88      16.9      1076.5
+  Capacidad teórica del despacho: 1063 veh/día · salida máxima simulada: 1076 veh/día · λ máx. con Wq despacho ≤ 72 h: 1011 veh/día
+   resultados\graficos\12_carga_mejora.png
+
+Eventos con la propuesta C (media de réplicas):
+
+escenario                   C_normal  C_temporada  C_temporada_M2  C_paro  C_paro_M2
+indicador                                                                           
+W_dias_autos_del_evento          6.3          7.0             5.6    10.9        8.8
+autos_del_evento_sin_salir       0.0          0.0             0.0     0.0        0.0
+autos_dentro_al_final          766.0       1414.3          1411.3   750.3      759.3
+dias_recuperacion                NaN          9.0             9.0    22.0        9.0
+horas_patio_lleno               39.0         51.7            21.7   103.3       61.3
+horas_sag_bloqueado             34.7         46.7            16.7    97.7       56.0
+max_esperando_camion          3310.7       4214.7          2779.0  6015.3     5946.7
+max_esperando_descarga        7358.0       7722.0          7718.7  7355.0     7356.3
+patio_max                     6828.3       7502.7          6700.3  7502.0     7502.0
+   resultados\graficos\13_eventos_mejora.png

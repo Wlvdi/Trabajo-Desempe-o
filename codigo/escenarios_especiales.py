@@ -58,8 +58,24 @@ def _contar(t, ini, fin):
 def _trabajo(args):
     esc, rep = args
     cfg = nueva_config(t_sim_h=T_DIAS * 24, warmup_h=WARMUP_DIAS * 24, **ESCENARIOS[esc])
-    semilla = cfg["semilla_base"] + rep
     t0 = time.time()
+    fin_ventana = FIN_EVENTO[esc] if esc != "base" else EV_INI + 30
+    diaria, resumen = medir_evento(cfg, esc, rep, fin_ventana)
+    os.makedirs(PARCIAL, exist_ok=True)
+    diaria.to_csv(os.path.join(PARCIAL, f"{esc}_r{rep + 1}_serie.csv"), index=False)
+    pd.DataFrame([resumen]).to_csv(os.path.join(PARCIAL, f"{esc}_r{rep + 1}_resumen.csv"), index=False)
+    return esc, rep, time.time() - t0
+
+
+def medir_evento(cfg, esc, rep, fin_ventana_dia):
+    """
+    Simula una réplica y mide la serie diaria y el resumen desde el inicio del
+    evento (día EV_INI). Los "autos del evento" son los que entran entre EV_INI
+    y fin_ventana_dia (mínimo 4 días). Reutilizable por otros scripts
+    (por ejemplo, simular_mejoras.py).
+    """
+    semilla = cfg["semilla_base"] + rep
+    T_DIAS = cfg["t_sim_h"] / 24
     q = simular(cfg, semilla=semilla)
     R = q.get_all_records(only=["service"], include_incomplete=True)
     df = pd.DataFrame([dict(id=r.id_number, nodo=r.node, llegada=r.arrival_date,
@@ -90,7 +106,7 @@ def _trabajo(args):
 
     # Resumen desde el inicio del evento hasta el final de la simulación
     v = serie[serie.hora >= EV_INI * 24]
-    w_ini, w_fin = EV_INI * 24, FIN_EVENTO[esc] * 24 if esc != "base" else (EV_INI + 30) * 24
+    w_ini, w_fin = EV_INI * 24, fin_ventana_dia * 24
     ent_ev = entrada[(entrada >= w_ini) & (entrada < max(w_fin, w_ini + 4 * 24))]
     sal_ev = salida.reindex(ent_ev.index)
     hechos = sal_ev[np.isfinite(sal_ev)]
@@ -105,10 +121,7 @@ def _trabajo(args):
         autos_del_evento_sin_salir=int((~np.isfinite(sal_ev)).sum()),
         autos_dentro_al_final=int(serie.en_terminal.iloc[-1]),
     )
-    os.makedirs(PARCIAL, exist_ok=True)
-    diaria.to_csv(os.path.join(PARCIAL, f"{esc}_r{rep + 1}_serie.csv"), index=False)
-    pd.DataFrame([resumen]).to_csv(os.path.join(PARCIAL, f"{esc}_r{rep + 1}_resumen.csv"), index=False)
-    return esc, rep, time.time() - t0
+    return diaria, resumen
 
 
 def correr(replicas, procesos):

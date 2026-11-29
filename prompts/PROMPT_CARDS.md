@@ -488,3 +488,71 @@ A partir de las pruebas de carga, determinar el λ máximo estable, el λ máxim
 - **Última modificación:** 29/11/2026
 - **Contexto de uso:** Trabajo 2 – Desempeño de Sistemas (INFB8091), UTEM
 - **Agente / Modelo usado:** Claude Code – Claude Opus 5.5
+
+---
+
+## v5.0 – Mejoras
+
+### PC-10: Simulación de los escenarios de mejora
+
+**Versión:** 1.0 – 29/11/2026
+**Autor:** Rodrigo
+
+#### Objetivo
+Simular cada mejora de `docs/mejoras.md` por separado y la propuesta combinada, con las mismas réplicas y semillas que el escenario base, para comparar sus indicadores con intervalos de confianza. Además, repetir las pruebas de carga con el mejor escenario para medir su nuevo λ máximo y evaluar la mejora flexible (M2) en eventos especiales.
+
+#### Prompt Base
+> "Implementa en src/simular_mejoras.py los escenarios de mejora de
+>    docs/mejoras.md (cada uno por separado y uno combinado), con las
+>    mismas replicas y semillas que la simulacion base. Repite tambien las
+>    pruebas de carga para el mejor escenario. Guarda en
+>    resultados/mejoras.csv."
+
+#### Variables / Placeholders
+No aplica
+
+#### Ejemplo de Entrada
+- `docs/mejoras.md`, propuesta elegida por el grupo: M1 (10 cuadrillas) + M3 (3 técnicos) de forma permanente, y M2 (despacho de 06:00 a 22:00) solo en temporada alta o después de un paro.
+- Escenario base: `resultados/base_1anio_replicas.csv` (10 réplicas × 1 año + 30 días de warm-up, semillas 1–10).
+
+#### Ejemplo de Salida Esperada / Obtenida
+- `codigo/simular_mejoras.py` (el prompt pedía `src/`; se usó `codigo/` para respetar la estructura del repositorio), con checkpoint por corrida:
+  - **Escenarios (1 año + 30 días de warm-up):** base, M1, M3 y C = M1 + M3. Usan **números aleatorios comunes**: la semilla *i* trae exactamente los mismos buques en todos los escenarios, así que cada mejora se compara réplica contra réplica con la base. 5 réplicas (semillas 1–5), y 10 para la base y M1 donde la validación lo pidió → `resultados/mejoras.csv` y `mejoras_replicas.csv`.
+  - **Validación:** `resultados/mejoras_validez.csv`. Usa el cambio relativo pareado ln(mejora/base): un indicador es válido si el cambio es significativo (t pareado, p < 0,05) o si su IC 95 % es ≤ ±10 %. **Resultado: todos los indicadores clave son válidos.**
+  - **Pruebas de carga de C:** λ × 1,2 a 1,8, 3 réplicas × 120 días → `resultados/carga_mejora.csv`.
+  - **Eventos con los mismos buques:** base, C y C + M2 flexible en temporada alta y paro de camioneros, 3 réplicas × 120 días → `resultados/eventos_mejora_resumen.csv` y `eventos_mejora_series.csv`.
+  - Gráficos `11_mejoras_comparacion.png`, `12_carga_mejora.png` y `13_eventos_mejora.png`.
+- `codigo/modelo.py`:
+  - `horario_extendido = (inicio, fin, (abre, cierra))`, para activar M2 solo dentro de una ventana de tiempo.
+  - `rng_llegadas` (desactivado por defecto): buques y lotes con un generador propio por clase.
+- `codigo/escenarios_especiales.py`: la medición de un evento se extrajo a `medir_evento(cfg, ...)`.
+- **Resultados (cambio pareado respecto de la base, IC 95 %):**
+  - **M1:** ρ del despacho 0,82 → 0,66; Wq del despacho 86 → 34 h (−60 %); Wq del SAG −71 %; bloqueos del SAG ~22.000 → ~130 al año; W del sistema 10,9 → 6,3 días (−39 %). No afecta al taller (+0,4 %, IC ±7 %).
+  - **M3:** Wq del taller 114 → 20 h (−82 %). No cambia el despacho ni el W del sistema.
+  - **C = M1 + M3:** suma ambos efectos. Wq del despacho −59 %, Wq del taller −82 %, W del sistema 6,5 días (−40 %).
+  - **Carga de C:** capacidad simulada de 1.076 veh/día (teórica: 1.063). λ máximo con Wq del despacho ≤ 72 h ≈ 1.011 veh/día (base: 764).
+  - **Eventos:** en temporada alta, el tiempo de los autos del evento baja de 12,3 días (base) a 7,0 (C) y 5,6 (C + M2), y las horas con el patio lleno de 650 a 52 y 22. Tras un paro, la recuperación baja de 33 días (base) a 22 (C) y **9 (C + M2)**.
+
+#### Guías de Estilo
+- **Tono:** Técnico
+- **Formato:** Código Python comentado en español + tablas resumen en consola + gráficos
+- **Longitud:** Extensa
+
+#### Casos de Prueba
+- Caso 1: `python codigo/simular_mejoras.py --prueba` → corre todas las partes en ~2 min sin errores (cumple).
+- Caso 2: Sin `rng_llegadas`, el modelo reproduce exactamente la serie guardada del paro de camioneros, réplica 1 (cumple). Con `rng_llegadas`, la misma semilla trae los mismos 28.250 autos en la base, en C y con M2 (cumple).
+- Caso 3: Capacidad simulada de C ≈ teórica (cumple: 1.076 vs. 1.063 veh/día). Throughput igual en todos los escenarios, porque llegan los mismos autos (cumple: cambio de +0,4 %, IC ±1,5 %).
+- Caso 4: Las mejoras solo afectan a su estación (cumple: M1 no cambia el taller y M3 no cambia el despacho).
+
+#### Iteraciones / Feedback
+- Iteración 1: La primera versión simulaba también M4 y su sensibilidad (−10 % / −30 %), con ~2,5 h de cómputo → se quitaron, porque el grupo solo aplicará M1 + M3 y M2 en eventos.
+- Iteración 2: Se pidió no pasar de ~30 min y usar el mínimo de corridas que dé resultados válidos → 5 réplicas por escenario con validación estadística, M2 evaluado solo en eventos, carga con 4 niveles × 3 réplicas y eventos con 3 réplicas. Todas las corridas van en un solo grupo de 8 procesos, de la más lenta a la más rápida (este PC tiene ~5 GB de RAM libre).
+- Iteración 3: Con el generador único de CIW, la misma semilla traía buques distintos en cada escenario. El throughput variaba de 621 a 726 veh/día por azar y la validación pedía hasta 271 réplicas → se agregaron números aleatorios comunes (`rng_llegadas`) y la base se volvió a simular con ellos.
+- Iteración 4: La prueba t sobre la diferencia en horas no captaba efectos proporcionales (el SAG bajaba en 5 de 5 réplicas, entre 20 % y 86 %, con p = 0,09) → se usó el cociente pareado en escala logarítmica. Solo faltaba acotar el efecto (nulo) de M1 sobre el taller → se agregaron las réplicas 6–10 solo para la base y M1 (10 corridas). Total: 47 corridas, ~25 min de cómputo.
+- Iteración 5: En el gráfico de eventos, la curva base venía de los eventos antiguos (otros buques) → se simularon los eventos de la base con los mismos buques. También se separaron las etiquetas que se encimaban y se usó el formato numérico chileno.
+
+#### Metadatos
+- **Fecha de creación:** 29/11/2026
+- **Última modificación:** 29/11/2026
+- **Contexto de uso:** Trabajo 2 – Desempeño de Sistemas (INFB8091), UTEM
+- **Agente / Modelo usado:** Claude Code – Claude Opus 5.5

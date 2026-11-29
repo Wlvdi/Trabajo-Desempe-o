@@ -1,0 +1,27 @@
+24 corridas (15 ya guardadas, 9 pendientes) · 9 procesos
+  evento    base_normal            réplica  2:     37 s   [1/9,   0.6 min]
+  evento    base_paro              réplica  2:     43 s   [2/9,   0.8 min]
+  evento    base_temporada         réplica  2:     55 s   [3/9,   0.9 min]
+  evento    base_normal            réplica  1:     77 s   [4/9,   1.3 min]
+  evento    base_paro              réplica  1:     88 s   [5/9,   1.5 min]
+  evento    base_paro              réplica  3:    116 s   [6/9,   2.0 min]
+  evento    base_normal            réplica  3:    117 s   [7/9,   2.0 min]
+  evento    base_temporada         réplica  1:    117 s   [8/9,   2.0 min]
+  evento    base_temporada         réplica  3:    129 s   [9/9,   2.2 min]
+
+Tiempo total de simulación: 2.2 min
+
+Eventos con la propuesta C (media de réplicas):
+
+escenario                   base_normal  base_temporada  base_paro  C_normal  C_temporada  C_temporada_M2  C_paro  C_paro_M2
+indicador                                                                                                                   
+W_dias_autos_del_evento            10.7            12.3       15.6       6.3          7.0             5.6    10.9        8.8
+autos_del_evento_sin_salir          0.0             0.0        0.0       0.0          0.0             0.0     0.0        0.0
+autos_dentro_al_final             996.0          1415.3     1008.7     766.0       1414.3          1411.3   750.3      759.3
+dias_recuperacion                   NaN            32.0       33.0       NaN          9.0             9.0    22.0        9.0
+horas_patio_lleno                 173.0           649.7      313.7      39.0         51.7            21.7   103.3       61.3
+horas_sag_bloqueado               105.7           380.3      199.7      34.7         46.7            16.7    97.7       56.0
+max_esperando_camion             4626.7          5742.3     6346.7    3310.7       4214.7          2779.0  6015.3     5946.7
+max_esperando_descarga           7359.0          7723.0     7357.0    7358.0       7722.0          7718.7  7355.0     7356.3
+patio_max                        7322.3          8000.0     7850.7    6828.3       7502.7          6700.3  7502.0     7502.0
+   resultados\graficos\13_eventos_mejora.png

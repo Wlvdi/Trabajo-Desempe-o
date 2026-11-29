@@ -1,0 +1,49 @@
+20 corridas (10 ya guardadas, 10 pendientes) · 10 procesos
+  escenario M1                     réplica 10:    167 s   [1/10,   2.8 min]
+  escenario base                   réplica 10:    188 s   [2/10,   3.2 min]
+  escenario M1                     réplica  9:    238 s   [3/10,   4.0 min]
+  escenario base                   réplica  9:    287 s   [4/10,   4.8 min]
+  escenario M1                     réplica  6:    303 s   [5/10,   5.1 min]
+  escenario M1                     réplica  8:    305 s   [6/10,   5.1 min]
+  escenario M1                     réplica  7:    321 s   [7/10,   5.4 min]
+  escenario base                   réplica  8:    353 s   [8/10,   5.9 min]
+  escenario base                   réplica  6:    370 s   [9/10,   6.2 min]
+  escenario base                   réplica  7:    421 s   [10/10,   7.1 min]
+
+Tiempo total de simulación: 7.1 min
+
+Escenarios (media ± semi-amplitud del IC 95 %):
+
+     Wq taller (h)     ρ taller   Wq SAG (h) Bloqueados SAG/año Ocupación patio Wq despacho (h)   ρ despacho W sistema (días) Despachados/día
+base      103 ± 28  0.76 ± 0.05  68.2 ± 42.1      22091 ± 10047      4659 ± 849     85.8 ± 18.8  0.82 ± 0.06       10.9 ± 2.5        699 ± 52
+M1        105 ± 30  0.76 ± 0.06   14.4 ± 6.3           130 ± 98      3123 ± 412      33.9 ± 6.7  0.66 ± 0.05        6.3 ± 0.6        702 ± 54
+M3      19.9 ± 5.1  0.51 ± 0.04  77.4 ± 87.3      22407 ± 15831     4674 ± 1007     86.4 ± 23.4  0.83 ± 0.07       11.2 ± 4.6        704 ± 60
+C       20.6 ± 7.1  0.51 ± 0.04  17.5 ± 14.9          170 ± 202      3198 ± 612     35.8 ± 12.5  0.66 ± 0.06        6.5 ± 1.1        707 ± 62
+
+Validez (cambio relativo pareado vs. base: significativo, p < 0,05, o IC ≤ ±10%):
+
+escenario       indicador  replicas  media  media_base  cambio_pct  ic95_cambio_inf  ic95_cambio_sup  h_rel  p_pareado  n_para_10pct  valido
+       M1     Wq descarga        10  19.73       19.73         0.0             -0.0              0.1  0.001     0.5158            10    True
+       M1      ρ despacho        10   0.66        0.82       -19.7            -20.8            -18.5  0.014     0.0000            10    True
+       M1     Wq despacho        10  33.89       85.81       -60.0            -63.8            -55.9  0.104     0.0000            11    True
+       M1       Wq taller        10 104.96      103.27         0.4             -6.7              7.9  0.075     0.9140            10    True
+       M1          Wq SAG        10  14.44       68.22       -71.4            -82.0            -54.6  0.587     0.0002           235    True
+       M1       W sistema        10 152.36      260.62       -39.0            -47.9            -28.6  0.171     0.0001            28    True
+       M1 Despachados/día        10 702.23      699.11         0.4             -1.1              1.9  0.015     0.5510            10    True
+       M3     Wq descarga         5  19.80       19.80        -0.0             -0.1              0.0  0.001     0.1561             5    True
+       M3      ρ despacho         5   0.83        0.83         0.0             -0.0              0.1  0.001     0.7356             5    True
+       M3     Wq despacho         5  86.44       86.07         0.6             -0.5              1.6  0.010     0.1984             5    True
+       M3       Wq taller         5  19.89      114.09       -81.9            -85.4            -77.4  0.246     0.0000            27    True
+       M3          Wq SAG         5  77.38       74.69         5.1              1.7              8.5  0.033     0.0131             5    True
+       M3       W sistema         5 268.99      268.79         0.1             -0.2              0.3  0.003     0.6572             5    True
+       M3 Despachados/día         5 704.16      704.18        -0.0             -0.0              0.0  0.000     0.9067             5    True
+        C     Wq descarga         5  19.80       19.80         0.0             -0.1              0.1  0.001     0.9621             5    True
+        C      ρ despacho         5   0.66        0.83       -19.6            -21.7            -17.5  0.027     0.0000             5    True
+        C     Wq despacho         5  35.83       86.07       -58.8            -64.4            -52.4  0.156     0.0001            12    True
+        C       Wq taller         5  20.61      114.09       -81.5            -84.6            -77.8  0.200     0.0000            19    True
+        C          Wq SAG         5  17.51       74.69       -69.2            -86.5            -29.7  1.283     0.0167           375    True
+        C       W sistema         5 155.30      268.79       -40.1            -54.0            -22.2  0.300     0.0056            38    True
+        C Despachados/día         5 707.47      704.18         0.5             -2.3              3.3  0.028     0.6736             5    True
+
+Todos los indicadores clave son válidos con estas réplicas.
+   resultados\graficos\11_mejoras_comparacion.png
