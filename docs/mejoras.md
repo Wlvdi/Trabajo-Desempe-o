@@ -2,7 +2,7 @@
 
 Basado en `docs/resultados_base.md` (escenario base, 10 réplicas × 1 año) y `docs/pruebas_carga.md` (λ creciente, límites y eventos especiales). Los costos usan los supuestos del análisis económico (`docs/parametros.md`, sección 10).
 
-> Los **impactos de este documento son estimaciones** hechas con la capacidad teórica de cada estación y con las relaciones observadas en las simulaciones base y de carga. Se verificarán simulando cada mejora en el **paso 5.2** (`codigo/simular_mejoras.py`), con las mismas réplicas y semillas que el escenario base.
+> Los **impactos de las secciones 2 y 3 son estimaciones** hechas con la capacidad teórica de cada estación y con las relaciones observadas en las simulaciones base y de carga. Los **resultados simulados** (paso 5.2, `codigo/simular_mejoras.py`) están en la **sección 6**.
 
 ---
 
@@ -74,7 +74,7 @@ nueva_config(servidores__despacho=10)
 
 ### M2 – Extender el horario del despacho a 06:00–22:00 (12 h → 16 h)
 
-**Qué es:** mantener las 8 cuadrillas y agregar 4 horas de operación diaria con un turno parcial (06:00–14:00 y 14:00–22:00). Los camiones cargados entre las 20:00 y las 22:00 viajan de noche y llegan a primera hora a los concesionarios de Santiago (~110 km desde San Antonio).
+**Qué es:** mantener las 8 cuadrillas y agregar 4 horas de operación diaria con un turno parcial (06:00–14:00 y 14:00–22:00). Los camiones cargados entre las 20:00 y las 22:00 viajan de noche y llegan a primera hora a los concesionarios de Santiago (~110 km desde el puerto).
 
 **Costo estimado:**
 
@@ -236,7 +236,7 @@ nueva_config(servidores__despacho=10, servidores__taller=3,
              temporada_alta=(t_ini, t_fin, 1.5),          # o paro_despacho=(t_ini, t_fin)
              horario_extendido=(t_ini, t_fin_atraso, (6, 22)))
 ```
-`horario_extendido` **todavía no existe** en `modelo.py`: hay que agregarlo en `_horario_despacho`, armando el calendario día por día igual que con `paro_despacho`. Mientras la hora esté dentro de la ventana, el turno es de 06:00 a 22:00; fuera de ella, de 08:00 a 20:00. Se implementa en el paso 5.2.
+`horario_extendido` está implementado en `modelo.py` (`_horario_despacho`): arma el calendario día por día, igual que con `paro_despacho`. Los días que empiezan dentro de la ventana el despacho opera de 06:00 a 22:00; fuera de ella, de 08:00 a 20:00.
 
 ---
 
@@ -277,20 +277,99 @@ nueva_config(servidores__despacho=10, servidores__taller=3,
 
 ---
 
-## 5. Plan de simulación (paso 5.2)
+## 5. Simulación realizada (paso 5.2)
 
-Todos los escenarios se simulan con **las mismas réplicas, semillas y duración que el escenario base** (10 réplicas × 1 año, 30 días de warm-up, semillas 1–10), para comparar intervalos de confianza.
+El plan original consideraba 10 réplicas por escenario y la sensibilidad de M4. Para limitar el tiempo de cómputo, se ajustó así sin perder validez estadística:
 
-| Escenario | Cambio en `nueva_config` |
-|---|---|
-| Base | — |
-| M1 | `servidores__despacho=10` |
-| M2 | `horario_despacho=(6, 22)` |
-| M3 | `servidores__taller=3` |
-| M4 | `servicio__liv__despacho=("tri", 3, 5, 7)`, `servicio__pes__despacho=("tri", 8, 12, 16)` |
-| C (operación normal) | `servidores__despacho=10`, `servidores__taller=3` |
-| C en eventos | Escenarios de temporada alta y paro de `escenarios_especiales.py`, comparando base, C sin M2 y C con M2 activado (requiere agregar `horario_extendido` a `modelo.py`) |
-| Sensibilidad M4 | Reducción del tiempo de carga de −10 % y −30 % |
-| Pruebas de carga | Repetir `pruebas_carga.py` con el mejor escenario para medir su nuevo λ máximo |
+| Escenario | Cambio en `nueva_config` | Réplicas (1 año + 30 días de warm-up) |
+|---|---|---|
+| Base | — | 10 (semillas 1–10) |
+| M1 | `servidores__despacho=10` | 10 |
+| M2 | `horario_despacho=(6, 22)` | 5 |
+| M3 | `servidores__taller=3` | 5 |
+| M4 | `servicio__liv__despacho=("tri", 3, 5, 7)`, `servicio__pes__despacho=("tri", 8, 12, 16)` | 5 |
+| C (operación normal) | `servidores__despacho=10`, `servidores__taller=3` | 5 |
+| C en eventos | Temporada alta y paro, comparando base, C sin M2 y C con M2 activado (`horario_extendido`) | 3 por escenario, 120 días |
+| Pruebas de carga de C | λ × 1,2; 1,4; 1,6 y 1,8 | 3 por nivel, 120 días |
 
-> Los cinco escenarios se probaron en una corrida corta de 12 días: el modelo los acepta sin errores, el despacho opera de 06:00 a 22:00 en M2 y el taller usa 3 servidores en M3.
+**Cambios respecto del plan:**
+- **Números aleatorios comunes** (`rng_llegadas=True`): la semilla *i* trae exactamente los mismos buques en todos los escenarios, así que cada mejora se compara **réplica contra réplica** con la base. Por eso la base se volvió a simular con esta opción (ver sección 6.1).
+- **5 réplicas por escenario** en lugar de 10: la validación pareada (cambio relativo ln(mejora/base), prueba t) muestra que todos los indicadores clave ya son significativos (p < 0,05) o tienen un IC ≤ ±10 %, así que más réplicas no cambian las conclusiones. Solo M1 necesitó 10, para acotar su efecto (nulo) sobre el taller.
+- **Sensibilidad de M4 (−10 % / −30 %) no simulada:** M4 no forma parte de la propuesta elegida; se simuló solo con el supuesto central (−20 %).
+
+
+---
+
+## 6. Resultados simulados (paso 5.2)
+
+Resultados: `resultados/mejoras.csv`, `mejoras_validez.csv`, `carga_mejora.csv` y `eventos_mejora_resumen.csv`. Gráficos 11 a 13. Registro de las corridas: `resultados/mejoras.log` y `mejoras_resumen.log`.
+
+### 6.1 ¿Por qué la base de esta sección no coincide con `resultados_base.md`?
+
+| | `resultados_base.md` | Base de las mejoras |
+|---|---|---|
+| Generador de buques | Único de CIW | **Propio por clase (números aleatorios comunes)** |
+| Volumen medio recibido | 621 veh/día | **699 veh/día** (más cerca del real: 679) |
+| Wq del despacho | 69 h | **86 h** |
+| W del sistema | 8,8 días | **10,9 días** |
+| Recuperación tras un paro de 4 días | ~23 días | ~33 días |
+
+**No es una contradicción:** el modelo es el mismo, pero las 10 réplicas recibieron **buques distintos**. Para comparar mejoras se necesita que cada escenario reciba **exactamente los mismos buques** (comparación pareada), así que la base se volvió a simular con un generador propio para los buques. Esa muestra recibió más autos (699 vs. 621 veh/día), y como el sistema es muy sensible al volumen (sección 3 de `resultados_base.md`), sus esperas son mayores. **Todas las comparaciones de esta sección son contra esta base**, nunca contra la de `resultados_base.md`.
+
+La reproducibilidad se verificó entre computadores: la réplica 1 de la base simulada en dos PC distintos dio **los mismos 80 indicadores** (diferencia 0,0).
+
+### 6.2 Mejoras en operación normal (1 año + 30 días de warm-up)
+
+| Escenario | Costo mensual | Wq despacho (h) | ρ despacho | Wq taller (h) | Bloqueados SAG/año | **W sistema (días)** |
+|---|---|---|---|---|---|---|
+| **Base** | — | 85,8 ± 18,8 | 0,82 | 103 ± 28 | 22.091 | **10,9 ± 2,5** |
+| **M1** 10 cuadrillas | $10,4 M | 33,9 ± 6,7 (**−60 %**) | 0,66 | 105 (sin cambio) | 130 | **6,3 ± 0,6** (−39 %) |
+| **M2** Despacho 06–22 h | $14,8 M | **23,9 ± 5,3 (−72 %)** | 0,62 | 107 (sin cambio) | 4.522 | **5,8 ± 0,4** (−44 %) |
+| **M3** 3 técnicos | $7,1 M | 86,4 (sin cambio) | 0,83 | **19,9 ± 5,1 (−82 %)** | 22.407 | 11,2 (sin cambio) |
+| **M4** Agendamiento (−20 %) | $8,7 M (+ $95 M) | 33,6 ± 12,3 (−62 %) | 0,66 | 112 (sin cambio) | 163 | 6,4 ± 1,1 (−41 %) |
+| **C** = M1 + M3 | $17,5 M | 35,8 ± 12,5 (−59 %) | 0,66 | **20,6 ± 7,1 (−82 %)** | 170 | **6,5 ± 1,1** (−40 %) |
+
+*Media ± semi-amplitud del IC 95 %. Réplicas: base, M1 y M2: 10; M3, M4 y C: 5. Los cambios porcentuales son el cambio pareado respecto de la base, con la misma semilla y los mismos buques. Todos los indicadores clave son **válidos** (p < 0,05 o IC del cambio ≤ ±10 %; `mejoras_validez.csv`).*
+
+![Comparación de mejoras](../resultados/graficos/11_mejoras_comparacion.png)
+
+**Lectura:**
+- **Cada mejora actúa solo sobre su estación:** M1, M2 y M4 no cambian el taller, y M3 no cambia el despacho. El volumen despachado es igual en todos los escenarios (~700 veh/día), porque llegan los mismos autos.
+- **M2 es la mejora individual más efectiva en espera** (−72 % en Wq del despacho, W de 5,8 días), porque además de agregar horas **acorta el cierre nocturno**, que es una causa propia de la espera. Pero deja **~4.500 bloqueos del SAG al año** (M1: 130): con 8 cuadrillas atiende menos autos por hora en los peaks, y el patio igual se llena. También es la más cara ($14,8 M/mes) y depende de que los transportistas operen de 06:00 a 22:00.
+- **M4 rinde casi igual que M1** a menor costo mensual, pero requiere $95 M de inversión y su efecto (−20 % en el tiempo de carga) es un **supuesto no validado**.
+- **M3 por sí sola no mejora el tiempo total**, porque el taller solo atiende al ~3 % de los autos; pero reduce su espera de ~4 días a menos de 1.
+- **C combina ambos efectos:** espera por camión −59 % y espera en taller −82 %. Su W (6,5 días) es igual al de M1 dentro del IC.
+- **Precisión:** algunos cambios son significativos pero amplios. Por ejemplo, el Wq del SAG con C baja entre 30 % y 86 % (IC 95 %); conviene presentarlos como rango.
+
+### 6.3 Pruebas de carga de la propuesta C (3 réplicas × 120 días por nivel)
+
+| | Base | Propuesta C |
+|---|---|---|
+| Capacidad del despacho (teórica / simulada) | 851 / 847 veh/día | **1.063 / 1.076 veh/día** |
+| λ máximo con Wq despacho ≤ 72 h | 764 veh/día | **~1.011 veh/día** |
+| Años de holgura con un crecimiento del 3 % anual | ~4 | **~13** (1,03ⁿ = 1.011 / 679) |
+
+![Carga de C](../resultados/graficos/12_carga_mejora.png)
+
+> El límite de ~1.011 veh/día se obtuvo interpolando dos niveles con 3 réplicas cada uno; es una **aproximación** (en la base, la dispersión entre réplicas fue alta).
+
+### 6.4 Eventos especiales con la propuesta C (3 réplicas × 120 días, mismos buques)
+
+| Indicador | Base | C | **C + M2 flexible** |
+|---|---|---|---|
+| **Temporada alta** (30 días, λ × 1,5): días en el terminal de los autos del evento | 12,3 | 7,0 | **5,6** |
+| Temporada alta: horas con el patio lleno | 650 | 52 | **22** |
+| Temporada alta: días para volver a la normalidad | 32 | 9 | 9 |
+| **Paro de camioneros** (4 días): días en el terminal de los autos del evento | 15,6 | 10,9 | **8,8** |
+| Paro: horas con el patio lleno | 314 | 103 | **61** |
+| Paro: días para volver a la normalidad | 33 | 22 | **9** |
+
+![Eventos con mejoras](../resultados/graficos/13_eventos_mejora.png)
+
+**Lectura:** la propuesta C reduce a la mitad el impacto de los eventos, y **activar M2 solo durante el evento** (06:00–22:00 durante la temporada alta o los 10 días posteriores a un paro) baja la recuperación tras un paro de **33 a 9 días**. Esto respalda usar M2 como medida flexible y no permanente.
+
+### 6.5 Conclusión del paso 5.2
+
+La simulación **confirma las estimaciones de la sección 2**: mejorar el despacho reduce la espera por camión entre 60 % y 72 % y el tiempo total en el terminal en ~40 %, y el tercer técnico elimina la espera del taller. La **propuesta C** (M1 + M3 permanentes y M2 en eventos) resuelve ambos cuellos de botella, eleva el límite de servicio de 764 a ~1.011 veh/día y reduce la recuperación tras un paro de 33 a 9 días.
+
+**Alternativa a evaluar en el paso 5.3 (costo-beneficio):** M2 como medida **permanente** dio la menor espera (W = 5,8 días), pero cuesta más, depende de los transportistas y deja más bloqueos del SAG en los peaks.

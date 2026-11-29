@@ -550,9 +550,10 @@ No aplica
 - Iteración 3: Con el generador único de CIW, la misma semilla traía buques distintos en cada escenario. El throughput variaba de 621 a 726 veh/día por azar y la validación pedía hasta 271 réplicas → se agregaron números aleatorios comunes (`rng_llegadas`) y la base se volvió a simular con ellos.
 - Iteración 4: La prueba t sobre la diferencia en horas no captaba efectos proporcionales (el SAG bajaba en 5 de 5 réplicas, entre 20 % y 86 %, con p = 0,09) → se usó el cociente pareado en escala logarítmica. Solo faltaba acotar el efecto (nulo) de M1 sobre el taller → se agregaron las réplicas 6–10 solo para la base y M1 (10 corridas). Total: 47 corridas, ~25 min de cómputo.
 - Iteración 5: En el gráfico de eventos, la curva base venía de los eventos antiguos (otros buques) → se simularon los eventos de la base con los mismos buques. También se separaron las etiquetas que se encimaban y se usó el formato numérico chileno.
+- Iteración 6 (revisión de Wlvdi): el prompt pedía simular **cada mejora por separado** y faltaban M2 y M4 como mejoras permanentes → se simularon (5 réplicas cada una; M2 necesitó 10 para acotar su efecto nulo sobre el taller). Resultado: M2 da la menor espera (Wq del despacho −72 %, W = 5,8 días), pero deja ~4.500 bloqueos del SAG al año; M4 rinde como M1. Además: se verificó que la réplica 1 de la base da los mismos 80 indicadores en otro PC (reproducibilidad), se actualizó `docs/mejoras.md` (sección 5 con lo realmente simulado, nueva sección 6 con resultados y la explicación de por qué esta base difiere de `resultados_base.md`, y se quitó la referencia a San Antonio), se rehicieron los logs (el anterior mostraba una validación ya superada) y `--procesos` usa por defecto núcleos − 1.
 
 #### Metadatos
 - **Fecha de creación:** 29/11/2026
-- **Última modificación:** 29/11/2026
+- **Última modificación:** 29/11/2026 (revisión)
 - **Contexto de uso:** Trabajo 2 – Desempeño de Sistemas (INFB8091), UTEM
 - **Agente / Modelo usado:** Claude Code – Claude Opus 5.5

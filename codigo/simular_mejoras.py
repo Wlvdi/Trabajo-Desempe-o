@@ -13,8 +13,9 @@ Partes (se pueden correr por separado con --partes):
                usan el generador único de CIW y sus buques no coinciden). Tras
                simular se verifica la validez con la diferencia pareada y se indica
                si hacen falta más réplicas (--replicas N agrega las que falten).
-               M2 no se simula como mejora permanente: se evalúa en "eventos", que
-               es donde se aplicaría.
+               M2 (horario 06:00-22:00) y M4 (agendamiento) también se simulan como
+               mejoras permanentes por separado, para compararlas con M1; en la
+               propuesta C, M2 se usa solo en eventos (ver "eventos").
   carga      : pruebas de carga del mejor escenario (C), con el mismo método que
                codigo/pruebas_carga.py (λ x 1,2 a 1,8 en pasos de 0,2; 3 réplicas x 120
                días). El nivel 1,0 es el propio escenario C de 1 año.
@@ -29,8 +30,9 @@ réplica (529 a 687 veh/día en la base) pesaba más que el efecto de las mejora
 Por eso escenarios y eventos usan números aleatorios comunes. Las pruebas de carga
 no: se comparan con resultados/carga.csv (base), que tampoco los usa.
 
-M4 (agendamiento) no se simula: el grupo eligió M1 + M3 y M2 solo en eventos
-(docs/mejoras.md, propuesta C).
+M4 (agendamiento) se simula con la reducción supuesta del 20 % en el tiempo de
+carga; su sensibilidad (−10 % / −30 %) no se simula porque no forma parte de la
+propuesta elegida (docs/mejoras.md, propuesta C).
 
 Todas las corridas van en un solo grupo de procesos, de la más lenta a la más
 rápida, para usar el mínimo de tiempo. Cada corrida se guarda en resultados/parcial/ apenas termina: si se interrumpe,
@@ -84,13 +86,16 @@ BASE_REPLICAS = os.path.join(RES, "base_1anio_replicas.csv")
 # (descripción, cambios sobre CONFIG) — ver docs/mejoras.md
 ESCENARIOS = {
     "M1": ("10 cuadrillas de despacho", dict(servidores__despacho=10)),
+    "M2": ("Despacho de 06:00 a 22:00", dict(horario_despacho=(6, 22))),
     "M3": ("3 técnicos de taller", dict(servidores__taller=3)),
+    "M4": ("Agendamiento (carga −20 %)",
+           dict(servicio__liv__despacho=("tri", 3, 5, 7), servicio__pes__despacho=("tri", 8, 12, 16))),
     "C": ("Propuesta: M1 + M3", dict(servidores__despacho=10, servidores__taller=3)),
 }
 DESCRIPCION = {"base": "Escenario base", **{k: v[0] for k, v in ESCENARIOS.items()}}
 # Duración relativa esperada de una corrida (para lanzar primero las más lentas):
 # sin mejorar el despacho las colas son largas y CIW es más lento
-LENTITUD = {"base": 4, "M3": 4, "M2": 1.3, "M1": 1, "C": 1}
+LENTITUD = {"base": 4, "M3": 4, "M2": 1.3, "M1": 1, "M4": 1, "C": 1}
 MEJOR = "C"
 
 # Pruebas de carga del mejor escenario (mismo método que pruebas_carga.py)
@@ -369,13 +374,13 @@ def _guardar(fig, nombre):
 
 
 def graficar_escenarios(res):
-    orden = [e for e in ["base", "M1", "M3", "C"]
+    orden = [e for e in ["base", "M1", "M2", "M3", "M4", "C"]
              if e in set(res["escenario"])]
     paneles = [("Despacho madrina", "Wq", "Espera por camión: Wq del despacho (h)", 1),
                ("Taller", "Wq", "Espera en el taller: Wq (h)", 1),
                ("Sistema completo", "W", "Tiempo en el terminal: W del sistema (días)", 1 / 24),
                ("Control SAG", "bloqueados", "Autos bloqueados en el SAG por patio lleno (al año)", 1)]
-    fig, axs = plt.subplots(2, 2, figsize=(13, 8.4))
+    fig, axs = plt.subplots(2, 2, figsize=(13, 10))
     for ax, (est, ind, titulo, esc) in zip(axs.flat, paneles):
         d = res[(res["estacion"] == est) & (res["indicador"] == ind)].set_index("escenario").reindex(orden)
         y = np.arange(len(orden))[::-1]
@@ -469,7 +474,8 @@ def main():
     ap = argparse.ArgumentParser(description="Simulación de los escenarios de mejora")
     ap.add_argument("--partes", nargs="*", default=["escenarios", "carga", "eventos"],
                     choices=["escenarios", "carga", "eventos"])
-    ap.add_argument("--procesos", type=int, default=8)
+    ap.add_argument("--procesos", type=int, default=max(1, min(8, (os.cpu_count() or 2) - 1)),
+                    help="procesos en paralelo (por defecto: núcleos - 1, máx. 8)")
     ap.add_argument("--replicas", type=int, default=REPLICAS, help="réplicas por escenario (1 año)")
     ap.add_argument("--escenarios", nargs="*", choices=list(ESCENARIOS),
                     help="simular solo estas mejoras (más la base), p. ej. para agregar "
