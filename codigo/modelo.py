@@ -15,6 +15,7 @@ Uso desde otros scripts:
     from modelo import CONFIG, nueva_config, simular, registros
 """
 import copy
+import heapq
 import math
 
 import ciw
@@ -180,20 +181,131 @@ def construir_red(cfg=CONFIG):
         routing=ruteo,
         number_of_servers=[s["descarga"], s["inspeccion"], s["taller"], s["sag"],
                            s["lavado"], s["patio"], horario],
-        # El patio no tiene cola: si está lleno, el auto bloquea la estación anterior
-        queue_capacities=[float("inf")] * 5 + [0, float("inf")],
+        # Patio sin cola: si está lleno, el auto bloquea la estación anterior (SAG).
+        # Despacho sin cola: el auto que terminó su estadía ESPERA EN SU
+        # ESTACIONAMIENTO (bloqueado en el patio) hasta que una cuadrilla lo toma.
+        # Así la ocupación del patio = autos en estadía + autos esperando camión.
+        queue_capacities=[float("inf")] * 5 + [0, 0],
     )
+
+
+# =============================================================================
+# Optimizaciones de rendimiento (mismos resultados, varias veces más rápido)
+# =============================================================================
+class NodoRapido(ciw.Node):
+    """
+    Nodo FIFO más rápido. CIW, para elegir al próximo cliente, arma una lista
+    con TODA la cola y luego toma el primero. Con miles de autos en cola
+    (llegada de un buque) eso es lento. Aquí se toma directamente al primero
+    que no está siendo atendido: es exactamente lo que hace FIFO.
+    """
+
+    def choose_next_customer(self):
+        for individuos in self.individuals:
+            for ind in individuos:
+                if not ind.server:
+                    return ind
+        return None
+
+
+class NodoPatio(NodoRapido):
+    """
+    Nodo del patio (miles de servidores).
+
+    CIW recalcula en cada evento cuál es el próximo vehículo en terminar su
+    servicio recorriendo TODOS los servidores (8.000). Aquí se mantiene una
+    cola de prioridad (heap) con la hora de salida de cada vehículo del patio,
+    por lo que encontrar el próximo es inmediato.
+    Validado: misma semilla -> registros idénticos a CIW sin optimizar.
+    """
+
+    def __init__(self, *args, **kwargs):
+        self._heap = []          # (hora_fin_servicio, id_vehiculo, vehiculo)
+        self._dentro = set()     # ids de vehículos actualmente en el patio
+        super().__init__(*args, **kwargs)
+
+    def accept(self, next_individual, *args, **kwargs):
+        resultado = super().accept(next_individual, *args, **kwargs)
+        if next_individual.server is not None:
+            self._dentro.add(next_individual.id_number)
+            heapq.heappush(self._heap, (next_individual.service_end_date,
+                                        next_individual.id_number, next_individual))
+        return resultado
+
+    def release(self, next_individual, *args, **kwargs):
+        self._dentro.discard(next_individual.id_number)
+        return super().release(next_individual, *args, **kwargs)
+
+    def _valido(self, entrada):
+        fecha, ident, ind = entrada
+        return (ident in self._dentro and not ind.is_blocked
+                and ind.service_end_date == fecha and fecha >= self.now)
+
+    def update_next_end_service_with_server(self):
+        heap = self._heap
+        while heap and not self._valido(heap[0]):
+            heapq.heappop(heap)                  # descarta entradas obsoletas
+        if not heap:
+            return
+        fecha = heap[0][0]
+        # Empates exactos (muy raros): CIW los devuelve todos juntos
+        iguales = []
+        while heap and heap[0][0] == fecha:
+            e = heapq.heappop(heap)
+            if self._valido(e):
+                iguales.append(e)
+        for e in iguales:
+            heapq.heappush(heap, e)
+        self.possible_next_events["end_service"] = ([e[2] for e in iguales], fecha)
+
+
+class _CapacidadPorTurno:
+    """
+    Corrige dos limitaciones de CIW en nodos con horario y capacidad finita:
+      1) CIW fija la capacidad del nodo (cola + servidores) al inicio y no la
+         actualiza en los cambios de turno. El despacho parte cerrado (0
+         cuadrillas a las 00:00), así que quedaría con capacidad 0 para siempre.
+      2) Al abrir un turno, CIW no libera a los vehículos bloqueados esperando
+         entrar a este nodo.
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._capacidad_cola = self.node_capacity - self.c
+
+    def change_shift(self):
+        super().change_shift()
+        self.node_capacity = self._capacidad_cola + self.c
+        # Al abrir: entran los que esperaban, en orden de llegada a la espera
+        while self.len_blocked_queue > 0 and self.number_of_individuals < self.node_capacity:
+            antes = self.len_blocked_queue
+            self.release_blocked_individual()
+            if self.len_blocked_queue == antes:
+                break
+
+
+class NodoDespacho(_CapacidadPorTurno, NodoRapido):
+    """Despacho optimizado con capacidad que sigue el horario."""
+
+
+class NodoDespachoCIW(_CapacidadPorTurno, ciw.Node):
+    """Despacho con CIW original (para validar las optimizaciones)."""
 
 
 # =============================================================================
 # Simulación
 # =============================================================================
-def simular(cfg=CONFIG, semilla=None, t_sim_h=None):
+def simular(cfg=CONFIG, semilla=None, t_sim_h=None, optimizado=True):
     """Ejecuta una réplica y devuelve el objeto Simulation de CIW."""
     if semilla is None:
         semilla = cfg["semilla_base"]
     ciw.seed(semilla)
-    q = ciw.Simulation(construir_red(cfg))
+    # Nodos optimizados (ver NodoRapido y NodoPatio); optimizado=False usa CIW puro
+    if optimizado:
+        tipos = [NodoRapido] * 5 + [NodoPatio, NodoDespacho]
+    else:
+        tipos = [ciw.Node] * 6 + [NodoDespachoCIW]
+    q = ciw.Simulation(construir_red(cfg), node_class=tipos)
     q.simulate_until_max_time(t_sim_h or cfg["t_sim_h"])
     return q
 

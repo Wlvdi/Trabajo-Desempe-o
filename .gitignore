@@ -15,3 +15,6 @@ venv/
 
 # Archivos temporales del editor Kate
 *.kate-swp
+
+# Checkpoints de réplicas en curso (se regeneran)
+resultados/parcial/

@@ -19,8 +19,16 @@ Definiciones (ventana de observación = [warm-up, T]):
                En el despacho solo cuentan las horas de 08:00 a 20:00.
     - throughput : servicios terminados por día dentro de la ventana.
     - atendidos  : servicios terminados dentro de la ventana.
-    - bloqueados : vehículos que quedaron retenidos en la estación porque el
-                   patio estaba lleno (el modelo bloquea en vez de rechazar).
+    - bloqueo    : horas promedio por vehículo retenido en la estación porque
+                   la siguiente estaba llena (en el SAG = patio lleno).
+    - bloqueados : vehículos que quedaron retenidos porque el patio estaba
+                   lleno (el modelo bloquea en vez de rechazar).
+
+Espera por camión: en el modelo el despacho no tiene cola; el vehículo que
+terminó su estadía espera BLOQUEADO EN SU ESTACIONAMIENTO del patio hasta que
+una cuadrilla lo toma (así ocupa espacio físico, como en la realidad). Para
+reportar, ese tiempo se atribuye al despacho: Wq/Lq del despacho = espera por
+camión; W/L del patio = solo la estadía (72 h).
     - rechazados : llegadas rechazadas por cola llena (0 si todas las colas
                    son infinitas; se reporta para dejarlo verificado).
 
@@ -61,9 +69,11 @@ INDICADORES = [
     ("L", "veh"),
     ("Lq", "veh"),
     ("rho", "-"),
+    ("bloqueo", "h"),
     ("throughput", "veh/día"),
     ("atendidos", "veh"),
     ("bloqueados", "veh"),
+    ("ocupacion_fisica", "veh"),
     ("rechazados", "veh"),
 ]
 UNIDADES = dict(INDICADORES)
@@ -99,7 +109,9 @@ def _a_dataframe(q):
         "bloqueo": r.time_blocked,
         "salida": r.exit_date,
     } for r in q.get_all_records(only=["service", "rejection"], include_incomplete=True)]
-    df = pd.DataFrame(filas)
+    # Columnas explícitas: si no llegó ningún buque, el DataFrame queda vacío pero válido
+    df = pd.DataFrame(filas, columns=["tipo", "id", "nodo", "llegada", "espera", "inicio",
+                                      "servicio", "fin", "bloqueo", "salida"])
     # CIW usa None en los registros incompletos -> NaN
     for col in ["llegada", "espera", "inicio", "servicio", "fin", "bloqueo", "salida"]:
         df[col] = pd.to_numeric(df[col], errors="coerce")
@@ -128,6 +140,7 @@ def indicadores_replica(cfg, semilla):
     df["t_sistema"] = _solape(df["llegada"], salida, w0, T)   # en la estación
     df["t_cola"] = _solape(df["llegada"], inicio, w0, T)      # esperando
     df["t_servicio"] = _solape(inicio, fin, w0, T)            # siendo atendido
+    df["t_bloqueo"] = _solape(fin, salida, w0, T)              # bloqueado (terminó, no puede salir)
 
     completos = df[df["tipo"] == "service"]
     obs = completos[completos["entrada"] >= w0]                  # para W y Wq
@@ -146,10 +159,32 @@ def indicadores_replica(cfg, semilla):
         res[(clave, "L")] = en_nodo["t_sistema"].sum() / dur
         res[(clave, "Lq")] = en_nodo["t_cola"].sum() / dur
         res[(clave, "rho")] = en_nodo["t_servicio"].sum() / (s[clave] * horas_cap)
+        res[(clave, "bloqueo")] = o["bloqueo"].mean()
         res[(clave, "throughput")] = len(t) / dias
         res[(clave, "atendidos")] = len(t)
         res[(clave, "bloqueados")] = int((t["bloqueo"] > 1e-9).sum())
         res[(clave, "rechazados")] = int(((rech["nodo"] == i) & (rech["llegada"] >= w0)).sum())
+
+    # --- Espera por camión: bloqueo en el patio -> se reporta en el despacho ---
+    ip, idp = NODOS.index("patio") + 1, NODOS.index("despacho") + 1
+    o_p = obs[obs["nodo"] == ip]
+    espera_camion = o_p["bloqueo"].mean()
+    cola_camion = df[df["nodo"] == ip]["t_bloqueo"].sum() / dur
+    res[("patio", "W")] -= espera_camion             # patio = solo estadía
+    res[("patio", "L")] -= cola_camion
+    res[("patio", "bloqueo")] = 0.0
+    res[("despacho", "Wq")] += espera_camion
+    res[("despacho", "W")] += espera_camion
+    res[("despacho", "Lq")] += cola_camion
+    res[("despacho", "L")] += cola_camion
+    res[("despacho", "bloqueo")] = 0.0
+    # Bloqueados por patio lleno: solo los retenidos ANTES del patio
+    t_prev = terminados[terminados["nodo"] != ip]
+    for i, clave in enumerate(NODOS, start=1):
+        t_i = t_prev[t_prev["nodo"] == i]
+        res[(clave, "bloqueados")] = int((t_i["bloqueo"] > 1e-9).sum())
+    # Ocupación física del patio (estadía + esperando camión), promedio y máximo
+    res[("patio", "ocupacion_fisica")] = df[df["nodo"] == ip]["t_sistema"].sum() / dur
 
     # --- Sistema completo ---
     # Vehículos que entraron después del warm-up y ya salieron por el despacho
@@ -164,7 +199,9 @@ def indicadores_replica(cfg, semilla):
     res[(SISTEMA, "rho")] = np.nan          # no aplica a la red completa
     res[(SISTEMA, "throughput")] = len(desp) / dias
     res[(SISTEMA, "atendidos")] = len(desp)
-    res[(SISTEMA, "bloqueados")] = int(obs.groupby("id")["bloqueo"].sum().gt(1e-9).sum())
+    obs_prev = obs[obs["nodo"] != ip]
+    res[(SISTEMA, "bloqueados")] = int(obs_prev.groupby("id")["bloqueo"].sum().gt(1e-9).sum())
+    res[(SISTEMA, "bloqueo")] = obs_prev.groupby("id")["bloqueo"].sum().mean()
     res[(SISTEMA, "rechazados")] = int((rech["llegada"] >= w0).sum())
     return res
 
@@ -181,22 +218,46 @@ def _trabajo(args):
 # =============================================================================
 # Réplicas e intervalos de confianza
 # =============================================================================
-def correr_replicas(cfg, procesos=None, verbose=True):
-    """Ejecuta cfg['replicas'] réplicas en paralelo. Devuelve DataFrame largo."""
+def correr_replicas(cfg, procesos=None, verbose=True, carpeta_parcial=None):
+    """
+    Ejecuta cfg['replicas'] réplicas en paralelo. Devuelve DataFrame largo.
+
+    Si se indica carpeta_parcial, cada réplica se guarda en un CSV apenas
+    termina (rep_XX.csv). Al volver a ejecutar, las réplicas ya guardadas se
+    leen del disco y no se repiten: si el PC se apaga, se retoma donde quedó.
+    """
     n = cfg["replicas"]
-    procesos = procesos or min(n, os.cpu_count() or 1)
-    filas = []
+    partes, pendientes = [], []
+    for r in range(n):
+        ruta = os.path.join(carpeta_parcial, f"rep_{r + 1:02d}.csv") if carpeta_parcial else None
+        if ruta and os.path.exists(ruta):
+            partes.append(pd.read_csv(ruta))
+        else:
+            pendientes.append(r)
+    if verbose and carpeta_parcial and len(partes):
+        print(f"  {len(partes)} réplica(s) recuperada(s) de {os.path.relpath(carpeta_parcial, RAIZ)}; "
+              f"faltan {len(pendientes)}", flush=True)
+    if not pendientes:
+        return pd.concat(partes).sort_values(["replica"]).reset_index(drop=True)
+
+    procesos = procesos or min(len(pendientes), os.cpu_count() or 1)
     t0 = time.time()
     with Pool(procesos) as pool:
         for k, (rep, semilla, res, seg) in enumerate(
-                pool.imap_unordered(_trabajo, [(cfg, r) for r in range(n)]), start=1):
+                pool.imap_unordered(_trabajo, [(cfg, r) for r in pendientes]), start=1):
+            parte = pd.DataFrame([dict(replica=rep + 1, semilla=semilla, estacion=est,
+                                       indicador=ind, valor=valor)
+                                  for (est, ind), valor in res.items()])
+            if carpeta_parcial:
+                os.makedirs(carpeta_parcial, exist_ok=True)
+                parte.to_csv(os.path.join(carpeta_parcial, f"rep_{rep + 1:02d}.csv"),
+                             index=False, encoding="utf-8")
+            partes.append(parte)
             if verbose:
                 print(f"  réplica {rep + 1:>2}/{n} (semilla {semilla}) lista en {seg:6.1f} s"
-                      f"   [{k}/{n}, {time.time() - t0:6.1f} s transcurridos]", flush=True)
-            for (est, ind), valor in res.items():
-                filas.append(dict(replica=rep + 1, semilla=semilla,
-                                  estacion=est, indicador=ind, valor=valor))
-    return pd.DataFrame(filas).sort_values(["replica"]).reset_index(drop=True)
+                      f"   [{k}/{len(pendientes)}, {time.time() - t0:6.1f} s transcurridos]",
+                      flush=True)
+    return pd.concat(partes).sort_values(["replica"]).reset_index(drop=True)
 
 
 def resumir(reps, precision_rel=0.05):
@@ -279,7 +340,10 @@ def main():
           f"(warm-up {args.warmup_dias:g} días), semillas "
           f"{cfg['semilla_base']}..{cfg['semilla_base'] + cfg['replicas'] - 1}")
     t0 = time.time()
-    reps = correr_replicas(cfg, procesos=args.procesos)
+    # Checkpoint por réplica; el nombre incluye T y warm-up para no mezclar escenarios
+    parcial = os.path.join(RAIZ, "resultados", "parcial",
+                           f"{args.salida}_{args.dias:g}d_w{args.warmup_dias:g}d")
+    reps = correr_replicas(cfg, procesos=args.procesos, carpeta_parcial=parcial)
     resumen = resumir(reps)
     print(f"Tiempo total: {time.time() - t0:.1f} s\n")
 

@@ -21,7 +21,7 @@ Modelamos un **terminal de vehículos genérico en Chile** (los datos se justifi
 | 4 | **Control fitosanitario SAG** | Revisión de tierra, semillas o insectos en carrocería, ruedas y chasis | **3 inspectores** | Infinita | FIFO |
 | 5 | **Lavado / desinfección** | Autos observados por el SAG se lavan y **vuelven a inspección SAG** | **2 boxes** | Infinita | FIFO |
 | 6 | **Patio de almacenamiento** | El auto espera mientras el importador tramita la DIN, paga aranceles y programa el retiro | **K = 8.000 estacionamientos** | **0** → si el patio está lleno, el auto **bloquea** la estación anterior | — (estadía) |
-| 7 | **Despacho – carga en camión madrina** | Cuadrillas cargan los autos en camiones hacia concesionarios. **Solo opera de 08:00 a 20:00** | **8 cuadrillas** | Infinita | FIFO |
+| 7 | **Despacho – carga en camión madrina** | Cuadrillas cargan los autos en camiones hacia concesionarios. **Solo opera de 08:00 a 20:00** | **8 cuadrillas** | **0** → el auto espera **en su estacionamiento del patio** (bloqueado) hasta que una cuadrilla lo toma | FIFO (orden de espera) |
 
 > **Requisito "s ≥ 3":** se cumple en los nodos 1 (s=30), 2 (s=8), 4 (s=3), 6 (s=8.000) y 7 (s=8).
 > **Requisito "≥ 2 colas en serie":** el recorrido mínimo de un vehículo pasa por 5 colas en serie (1 → 2 → 4 → 6 → 7).
@@ -125,7 +125,7 @@ Además, como las llegadas al nodo 2 no son Poisson (salen de la descarga en rá
 ## 9. Supuestos del modelo
 
 - El buque se descarga completo antes de que llegue el siguiente (si no, los lotes se acumulan en la cola del nodo 1).
-- Los autos en la cola del despacho siguen físicamente en el patio, pero el modelo libera su estacionamiento al terminar la estadía (simplificación; se discute en la presentación).
+- Los autos que esperan camión **siguen ocupando su estacionamiento**: el despacho no tiene cola y el auto queda bloqueado en el patio hasta que una cuadrilla lo toma. Así la ocupación del patio incluye a los autos en trámites y a los que esperan camión (corrección aplicada tras detectar en la serie de tiempo que, sin ella, el patio real superaba su capacidad; ver `docs/resultados_base.md`).
 - La tramitación aduanera (DIN, aforo documental, pago de aranceles) se representa con el tiempo de estadía en el patio, no como una estación separada.
 - Cada camión madrina se modela como carga auto por auto (no como carga por lote de 8–10 unidades).
 - No se modelan fallas de equipos ni cierres de puerto por marejadas (se puede agregar como escenario).

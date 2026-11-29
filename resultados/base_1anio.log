@@ -1,0 +1,73 @@
+Escenario base: 10 réplicas x 395 días (warm-up 30 días), semillas 1..10
+  réplica  4/10 (semilla 4) lista en  478.4 s   [1/10,  479.9 s transcurridos]
+  réplica  2/10 (semilla 2) lista en  620.3 s   [2/10,  621.8 s transcurridos]
+  réplica  1/10 (semilla 1) lista en  631.1 s   [3/10,  632.6 s transcurridos]
+  réplica  5/10 (semilla 5) lista en  845.4 s   [4/10,  847.0 s transcurridos]
+  réplica  6/10 (semilla 6) lista en  482.3 s   [5/10,  962.2 s transcurridos]
+  réplica  3/10 (semilla 3) lista en 1020.1 s   [6/10, 1021.6 s transcurridos]
+  réplica  7/10 (semilla 7) lista en  655.1 s   [7/10, 1276.9 s transcurridos]
+  réplica 10/10 (semilla 10) lista en  345.8 s   [8/10, 1308.0 s transcurridos]
+  réplica  8/10 (semilla 8) lista en  695.0 s   [9/10, 1327.6 s transcurridos]
+  réplica  9/10 (semilla 9) lista en  538.8 s   [10/10, 1385.8 s transcurridos]
+Tiempo total: 1385.9 s
+
+Resultados (media ± semi-amplitud del IC 95 %)
+
+                          W (h)         Wq (h)        L (veh)       Lq (veh)            rho  bloqueo (h) throughput (veh/día) atendidos (veh) bloqueados (veh) ocupacion_fisica (veh) rechazados (veh)
+Estación                                                                                                                                                                                              
+Descarga Ro-Ro     19.48 ± 1.37   19.21 ± 1.37       513 ± 61       505 ± 61  0.240 ± 0.015         0.00             627 ± 40  228981 ± 14627                0                      -                0
+Inspección daños    7.56 ± 0.69    7.47 ± 0.69       199 ± 28       197 ± 28  0.299 ± 0.019         0.00             627 ± 41  228827 ± 14796                0                      -                0
+Taller            83.03 ± 19.08  81.37 ± 19.09  69.40 ± 18.77  68.04 ± 18.72  0.679 ± 0.038         0.00         19.69 ± 1.18      7186 ± 429                0                      -                0
+Control SAG       38.61 ± 26.89  38.55 ± 26.89     1110 ± 813     1109 ± 813  0.426 ± 0.023  0.01 ± 0.00             656 ± 43  239507 ± 15618     13322 ± 6542                      -                0
+Lavado              1.89 ± 0.19    1.27 ± 0.19    2.42 ± 0.29    1.63 ± 0.27  0.392 ± 0.021         0.00         30.67 ± 1.75     11195 ± 639                0                      -                0
+Patio              71.77 ± 0.08           0.00     1872 ± 126           0.00  0.234 ± 0.016         0.00             619 ± 44  225974 ± 16176                0             3703 ± 618                0
+Despacho madrina  69.13 ± 15.26  69.02 ± 15.26     1835 ± 503     1832 ± 503  0.733 ± 0.050         0.00             621 ± 45  226578 ± 16349                0                      -                0
+Sistema completo       211 ± 44       139 ± 44    5600 ± 1453    3712 ± 1348              -  0.01 ± 0.00             621 ± 45  226578 ± 16349     13209 ± 6537                      -                0
+
+Indicadores con semi-amplitud > 5 % de la media (44):
+  Control SAG        Lq          h/media =  73.4%  -> réplicas requeridas ≈ 2153
+  Control SAG        L           h/media =  73.3%  -> réplicas requeridas ≈ 2148
+  Control SAG        Wq          h/media =  69.7%  -> réplicas requeridas ≈ 1946
+  Control SAG        W           h/media =  69.6%  -> réplicas requeridas ≈ 1941
+  Sistema completo   Lq          h/media =  36.3%  -> réplicas requeridas ≈ 528
+  Sistema completo   Wq          h/media =  31.6%  -> réplicas requeridas ≈ 400
+  Taller             Lq          h/media =  27.5%  -> réplicas requeridas ≈ 303
+  Despacho madrina   Lq          h/media =  27.4%  -> réplicas requeridas ≈ 302
+  Despacho madrina   L           h/media =  27.4%  -> réplicas requeridas ≈ 301
+  Taller             L           h/media =  27.0%  -> réplicas requeridas ≈ 293
+  Sistema completo   L           h/media =  26.0%  -> réplicas requeridas ≈ 270
+  Taller             Wq          h/media =  23.5%  -> réplicas requeridas ≈ 221
+  Taller             W           h/media =  23.0%  -> réplicas requeridas ≈ 212
+  Despacho madrina   Wq          h/media =  22.1%  -> réplicas requeridas ≈ 196
+  Despacho madrina   W           h/media =  22.1%  -> réplicas requeridas ≈ 195
+  Sistema completo   W           h/media =  20.8%  -> réplicas requeridas ≈ 174
+  Lavado             Lq          h/media =  16.3%  -> réplicas requeridas ≈ 107
+  Lavado             Wq          h/media =  14.6%  -> réplicas requeridas ≈ 86
+  Inspección daños   Lq          h/media =  14.3%  -> réplicas requeridas ≈ 82
+  Inspección daños   L           h/media =  14.2%  -> réplicas requeridas ≈ 81
+  Lavado             L           h/media =  12.1%  -> réplicas requeridas ≈ 59
+  Descarga Ro-Ro     Lq          h/media =  12.1%  -> réplicas requeridas ≈ 59
+  Descarga Ro-Ro     L           h/media =  12.0%  -> réplicas requeridas ≈ 58
+  Lavado             W           h/media =  10.1%  -> réplicas requeridas ≈ 41
+  Inspección daños   Wq          h/media =   9.2%  -> réplicas requeridas ≈ 34
+  Inspección daños   W           h/media =   9.1%  -> réplicas requeridas ≈ 34
+  Sistema completo   throughput  h/media =   7.2%  -> réplicas requeridas ≈ 21
+  Despacho madrina   throughput  h/media =   7.2%  -> réplicas requeridas ≈ 21
+  Patio              throughput  h/media =   7.2%  -> réplicas requeridas ≈ 21
+  Descarga Ro-Ro     Wq          h/media =   7.1%  -> réplicas requeridas ≈ 21
+  Descarga Ro-Ro     W           h/media =   7.0%  -> réplicas requeridas ≈ 20
+  Despacho madrina   rho         h/media =   6.8%  -> réplicas requeridas ≈ 19
+  Patio              rho         h/media =   6.7%  -> réplicas requeridas ≈ 19
+  Patio              L           h/media =   6.7%  -> réplicas requeridas ≈ 19
+  Control SAG        throughput  h/media =   6.5%  -> réplicas requeridas ≈ 18
+  Inspección daños   throughput  h/media =   6.5%  -> réplicas requeridas ≈ 17
+  Descarga Ro-Ro     throughput  h/media =   6.4%  -> réplicas requeridas ≈ 17
+  Inspección daños   rho         h/media =   6.3%  -> réplicas requeridas ≈ 16
+  Descarga Ro-Ro     rho         h/media =   6.1%  -> réplicas requeridas ≈ 15
+  Taller             throughput  h/media =   6.0%  -> réplicas requeridas ≈ 15
+  Lavado             throughput  h/media =   5.7%  -> réplicas requeridas ≈ 14
+  Taller             rho         h/media =   5.5%  -> réplicas requeridas ≈ 13
+  Control SAG        rho         h/media =   5.4%  -> réplicas requeridas ≈ 12
+  Lavado             rho         h/media =   5.4%  -> réplicas requeridas ≈ 12
+
+Guardado en resultados/base_1anio.csv y resultados/base_1anio_replicas.csv

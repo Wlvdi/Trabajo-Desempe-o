@@ -378,3 +378,61 @@ Ejecutar el modelo CIW del escenario base con varias réplicas independientes, d
 - **Última modificación:** 28/11/2026
 - **Contexto de uso:** Trabajo 2 – Desempeño de Sistemas (INFB8091), UTEM
 - **Agente / Modelo usado:** Claude Code – Claude Opus 5.5
+
+---
+
+## v4.0 – Pruebas de carga
+
+### PC-08: Pruebas de carga con λ creciente
+
+**Versión:** 1.0 – 29/11/2026
+**Autor:** Wlvdi
+
+#### Objetivo
+Aumentar progresivamente la tasa de llegada λ desde el valor base para medir cómo cambian W, Wq, L, Lq y ρ en cada estación, y encontrar el límite de carga del terminal (requisito del enunciado: *"pruebas de carga que busquen determinar límites máximos"*).
+
+#### Prompt Base
+> "Crea codigo/pruebas_carga.py que aumente lambda progresivamente desde el
+>    valor base hasta {X} veces el valor base (en pasos de {paso}) y para
+>    cada nivel calcule W, Wq, L, Lq, rho por estacion. Guarda los
+>    resultados en resultados/carga.csv y genera graficos de Wq y rho vs
+>    lambda en resultados/graficos/."
+
+#### Variables / Placeholders
+- `{X}` → **1,5** (λ hasta 1.019 veh/día). Se eligió porque el despacho se satura en teoría con λ ≈ 1,25 × base; así el rango cubre la zona estable, el límite y la zona saturada.
+- `{paso}` → **0,1** (6 niveles: 1,0; 1,1; … 1,5). Con 0,05 el tiempo de cómputo se duplicaba; el script permite agregar niveles intermedios después (`--factores`).
+
+#### Ejemplo de Entrada
+Modelo corregido (`codigo/modelo.py`, patio con bloqueo y despacho por turnos) y `indicadores_replica` de `codigo/simular.py`. λ se aumenta haciendo que los buques lleguen más seguido (tiempo entre buques / factor), sin cambiar el tamaño de los lotes. 5 réplicas × 120 días (warm-up de 30) por nivel.
+
+#### Ejemplo de Salida Esperada / Obtenida
+- `codigo/pruebas_carga.py`: corridas en paralelo con guardado por (factor, réplica) para retomar si se interrumpe; opciones `--max`, `--paso`, `--factores`, `--replicas`, `--solo-graficos`.
+- `resultados/carga.csv` (media e IC 95 % por factor, estación e indicador) y `carga_replicas.csv`.
+- Gráficos `06_carga_wq.png` (Wq vs λ, escala log), `07_carga_rho.png` (ρ vs λ) y `08_carga_sistema.png` (W total y throughput vs λ).
+- Resultados (37 min de cómputo):
+  - **El throughput se estanca en ~800 veh/día** desde λ ≈ 880: lo que entra por encima de eso se acumula dentro del terminal.
+  - El despacho pasa de ρ = 0,73 (base) a 0,89 con solo +10 % de λ, y se estabiliza en ~0,95; el taller sigue la misma curva (0,71 → 0,95).
+  - El tiempo total en el terminal pasa de ~8 días (base) a ~13 días con +10 % y a ~20 días con +30 % o más.
+  - Los autos bloqueados en el SAG (patio lleno) pasan de ~3.300 a ~13.900 en 90 días.
+  - La descarga, la inspección y el lavado casi no cambian: el problema está aguas abajo.
+
+#### Guías de Estilo
+- **Tono:** Técnico
+- **Formato:** Código Python comentado + CSV + gráficos PNG
+- **Longitud:** Media
+
+#### Casos de Prueba
+- Caso 1: Factor 1,0 → debe reproducir el escenario base (cumple: ρ despacho = 0,73, Wq ≈ 67 h, igual que `base.csv`).
+- Caso 2: Factor > capacidad del despacho → el throughput no puede seguir a λ (cumple: se estanca en ~800 veh/día).
+- Caso 3: Interrumpir y relanzar → retoma sin repetir corridas (cumple, por el guardado por corrida).
+
+#### Iteraciones / Feedback
+- Iteración 1: Se usó como límite teórico 909 veh/día (solo livianos); el resultado mostró que la salida se estancaba antes → se corrigió a **851 veh/día** ponderando el 5 % de pesados (15 min por auto), es decir, saturación en λ ≈ 1,25 × base.
+- Iteración 2: Las bandas de IC en escala log hacían ilegible el gráfico de Wq → se quitaron del gráfico (quedan en `carga.csv`) y se separaron las etiquetas directas que se superponían.
+- Iteración 3: Con 5 réplicas los valores por nivel son ruidosos (por ejemplo, W a 1,3 × es mayor que a 1,4 ×), porque en la zona saturada el sistema no llega a un estado estable y depende de cómo se agrupan los buques. Se analiza en el paso 4.2.
+
+#### Metadatos
+- **Fecha de creación:** 29/11/2026
+- **Última modificación:** 29/11/2026
+- **Contexto de uso:** Trabajo 2 – Desempeño de Sistemas (INFB8091), UTEM
+- **Agente / Modelo usado:** Claude Code – Claude Opus 5.5
