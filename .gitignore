@@ -21,3 +21,7 @@ resultados/parcial/
 
 # Guía personal paso a paso (no se versiona)
 docs/Guia_Paso_a_Paso.txt
+
+# Presentación: solo se versiona el PDF
+Presentacion/*
+!Presentacion/presentacion.pdf
